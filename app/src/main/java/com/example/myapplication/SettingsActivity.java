@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
@@ -8,6 +9,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 public class SettingsActivity extends AppCompatActivity {
     ImageView but_back;
@@ -39,7 +41,11 @@ public class SettingsActivity extends AppCompatActivity {
         super.onDestroy();
         if (!timeShooze.getText().toString().isEmpty()) {
             saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
+            Intent serviceIntent = new Intent(this, TimerService.class);
 
+            serviceIntent.setAction("SET_SHOOZE_TIME");
+            serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
+            ContextCompat.startForegroundService(this, serviceIntent);
         }
 
     }

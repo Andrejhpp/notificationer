@@ -169,6 +169,9 @@ public class TimerService extends Service {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
+        SharedPreferences saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
+        shoozeTime = saveSettings.getInt("timeShooze", 10);
     }
 
     @Override
@@ -266,6 +269,11 @@ public class TimerService extends Service {
             }
 
             stopSelf();
+        }
+        if (intent != null && "SET_SHOOZE_TIME".equals(intent.getAction())) {
+            shoozeTime = intent.getIntExtra("time", 10);
+            Log.d("TIME", "t: "+shoozeTime);
+            checkStopService();
         }
 
         if (thread == null) {
