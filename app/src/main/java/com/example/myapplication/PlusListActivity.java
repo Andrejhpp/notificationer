@@ -1,0 +1,224 @@
+package com.example.myapplication;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+
+public class PlusListActivity extends AppCompatActivity {
+    Button but_cancel, but_create;
+    EditText editTextHeadLine;
+    RecyclerView recyclerView;
+    ImageView plus_but;
+
+    ArrayList<String> headLines;
+    ListAdapter adapter;
+
+    String text;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.plus_list);
+
+        but_cancel = findViewById(R.id.buttonCancel);
+        but_create = findViewById(R.id.buttonCreate);
+        editTextHeadLine = findViewById(R.id.editTextHeadLine);
+        recyclerView = findViewById(R.id.recycler);
+        plus_but = findViewById(R.id.but_plus);
+
+        Intent getInt = getIntent();
+
+        text = getInt.getStringExtra("headLine");
+        editTextHeadLine.setText(text);
+
+        headLines = getInt.getStringArrayListExtra("list");
+        adapter = new ListAdapter();
+        adapter.setHeadLines(new ArrayList<>(headLines));
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+        
+        plus_but.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                adapter.addHeadLines("");
+
+                recyclerView.scrollToPosition(0);
+
+                recyclerView.post(() -> {
+                   RecyclerView.ViewHolder holder = recyclerView.findViewHolderForAdapterPosition(0);
+                   if (holder != null) {
+                       EditText editText = holder.itemView.findViewById(R.id.my_text);
+                       editText.requestFocus();
+                   }
+                });
+            }
+        });
+
+        adapter.setOnItemClickListener(new ListAdapter.OnItemClickListener() {
+            @Override
+            public void onDeleteClick(int pos) {
+                adapter.removeHeadLines(pos);
+            }
+        });
+
+        if (text.isEmpty()) {
+            but_cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    new AlertDialog.Builder(PlusListActivity.this)
+                            .setTitle("Сохранить данные")
+                            .setMessage("Вы уверены что хотите выйти без сохранения")
+                            .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialogInterface, int i) {
+                                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                                        Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                        dialogInterface.cancel();
+                                        return;
+                                    }
+
+                                    Intent intent = new Intent();
+
+                                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                                    intent.putExtra("list", adapter.headLines);
+                                    intent.putExtra("pos", -1);
+
+                                    setResult(RESULT_OK, intent);
+
+                                    finish();
+                                }
+                            })
+                            .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialogInterface, int i) {
+                                    finish();
+                                }
+                            }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                }
+            });
+
+            but_create.setText("create");
+            but_create.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                        Toast.makeText(PlusListActivity.this, "Введите текст", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent intent = new Intent();
+
+                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                    intent.putExtra("list", adapter.headLines);
+                    intent.putExtra("pos", -1);
+
+                    setResult(RESULT_OK, intent);
+
+                    finish();
+                }
+            });
+        }
+        else {
+            but_cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    boolean a = false;
+                    if (!text.equals(editTextHeadLine.getText().toString())){
+                        a = true;
+                    }
+                    if (!a) {
+                        if (headLines.size() == adapter.headLines.size()) {
+                            for (int i = 0; i < headLines.size(); i++) {
+                                if (!headLines.get(i).equals(adapter.headLines.get(i))) {
+                                    a = true;
+                                    break;
+                                }
+                            }
+                        } else {
+                            a = true;
+                        }
+                    }
+                    if (a) {
+                        new AlertDialog.Builder(PlusListActivity.this)
+                                .setTitle("Сохранить изменения")
+                                .setMessage("Вы уверены что хотите выйти без сохранения")
+                                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialogInterface, int i) {
+                                        if (editTextHeadLine.getText().toString().isEmpty()) {
+                                            Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                            dialogInterface.cancel();
+                                            return;
+                                        }
+
+                                        Intent intent = new Intent();
+
+                                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                                        intent.putExtra("list", adapter.headLines);
+                                        intent.putExtra("pos", getInt.getIntExtra("pos", -1));
+
+                                        setResult(RESULT_OK, intent);
+
+                                        finish();
+                                    }
+                                })
+                                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialogInterface, int i) {
+                                        finish();
+                                    }
+                                }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                    }
+                    else {
+                        finish();
+                    }
+                }
+            });
+
+            but_create.setText("save");
+            but_create.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                        Toast.makeText(PlusListActivity.this, "Введите текст", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent intent = new Intent();
+
+                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                    intent.putExtra("list", adapter.headLines);
+                    intent.putExtra("pos", getInt.getIntExtra("pos", -1));
+
+                    setResult(RESULT_OK, intent);
+
+                    finish();
+                }
+            });
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+

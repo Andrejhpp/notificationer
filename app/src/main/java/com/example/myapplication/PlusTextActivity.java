@@ -1,0 +1,173 @@
+package com.example.myapplication;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+public class PlusTextActivity extends AppCompatActivity {
+    Button but_create, but_cancel;
+    EditText editText, editTextHeadLine;
+    String headLine, text;
+    SeekBar seekBar;
+    TextView textViewSize;
+
+    @Override
+    protected void onCreate (Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.plus_text);
+
+        Intent intentForGet = getIntent();
+        headLine = intentForGet.getStringExtra("headLine");
+        text = intentForGet.getStringExtra("text");
+
+        but_create = findViewById(R.id.buttonCreate);
+        but_cancel = findViewById(R.id.buttonCancel);
+        editText = findViewById(R.id.editTextText);
+        editTextHeadLine = findViewById(R.id.editTextHeadLine);
+        seekBar = findViewById(R.id.seekBar);
+        textViewSize = findViewById(R.id.textViewSize);
+
+        editText.setText(text);
+        editTextHeadLine.setText(headLine);
+
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int i, boolean b) {
+                editText.setTextSize(TypedValue.COMPLEX_UNIT_SP, i);
+                textViewSize.setText(String.valueOf(i));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+
+            }
+        });
+
+        if (!text.isEmpty()) {
+            but_cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (!text.equals(editText.getText().toString()) || !headLine.equals(editTextHeadLine.getText().toString())) {
+                        new AlertDialog.Builder(PlusTextActivity.this)
+                                .setTitle("Сохранить изменения")
+                                .setMessage("Вы уверены что хотите выйти без сохранения")
+                                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialogInterface, int i) {
+                                        if (editTextHeadLine.getText().toString().isEmpty()) {
+                                            Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                            dialogInterface.cancel();
+                                            return;
+                                        }
+                                        Intent intent = new Intent();
+                                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                                        intent.putExtra("text", editText.getText().toString());
+                                        intent.putExtra("pos", intentForGet.getIntExtra("pos", -1));
+
+                                        setResult(RESULT_OK, intent);
+
+                                        finish();
+                                    }
+                                })
+                                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialogInterface, int i) {
+                                        finish();
+                                    }
+                                }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                    }
+                    else {
+                        finish();
+                    }
+                }
+            });
+
+            but_create.setText("save");
+            but_create.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                        Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent intent = new Intent();
+                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                    intent.putExtra("text", editText.getText().toString());
+                    intent.putExtra("pos", intentForGet.getIntExtra("pos", -1));
+
+                    setResult(RESULT_OK, intent);
+
+                    finish();
+                }
+            });
+        }
+        else {
+            but_cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    new AlertDialog.Builder(PlusTextActivity.this)
+                            .setTitle("Сохранить данные")
+                            .setMessage("Вы уверены что хотите выйти без сохранения")
+                            .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialogInterface, int i) {
+                                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                                        Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                        dialogInterface.cancel();
+                                        return;
+                                    }
+                                    Intent intent = new Intent();
+                                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                                    intent.putExtra("text", editText.getText().toString());
+                                    intent.putExtra("pos", -1);
+
+                                    setResult(RESULT_OK, intent);
+
+                                    finish();
+                                }
+                            })
+                            .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialogInterface, int i) {
+                                    finish();
+                                }
+                            }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                }
+            });
+
+            but_create.setText("create");
+            but_create.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (editTextHeadLine.getText().toString().isEmpty()) {
+                        Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Intent intent = new Intent();
+                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                    intent.putExtra("text", editText.getText().toString());
+                    intent.putExtra("pos", -1);
+
+                    setResult(RESULT_OK, intent);
+
+                    finish();
+                }
+            });
+        }
+    }
+}
