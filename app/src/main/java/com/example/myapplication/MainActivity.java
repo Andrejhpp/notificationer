@@ -76,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         }
         preferencesM.edit().putString("musics", jsonArrayM.toString()).apply();
     }
-    ImageView but_plus;
+    ImageView but_plus, but_settings;
     ConstraintLayout ll;
     MyAdapter adapter;
     ArrayList<String> remindList = new ArrayList<>();
@@ -334,6 +334,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 startActivity(otherActivity);
+            }
+        });
+
+        but_settings = findViewById(R.id.but_settings);
+
+        but_settings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent settingsActivity = new Intent(MainActivity.this, SettingsActivity.class);
+                startActivity(settingsActivity);
             }
         });
     }

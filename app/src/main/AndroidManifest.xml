@@ -33,6 +33,7 @@
         <activity android:name=".PlusListActivity"
             android:windowSoftInputMode="stateHidden|adjustNothing"/>
         <activity android:name=".AlertDialogActivity"/>
+        <activity android:name=".SettingsActivity"/>
 
         <service android:name=".TimerService"
             android:enabled="true"
