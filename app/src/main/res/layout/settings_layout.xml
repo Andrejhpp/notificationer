@@ -56,10 +56,11 @@
 
             <EditText
                 android:id="@+id/timeShooze"
-                android:layout_width="164dp"
-                android:layout_height="57dp"
+                android:layout_width="84dp"
+                android:layout_height="75dp"
                 android:hint="минуты"
-                android:inputType="number" />
+                android:inputType="number"
+                android:textSize="20sp" />
         </LinearLayout>
     </ScrollView>
 

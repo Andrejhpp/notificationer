@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -11,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 public class SettingsActivity extends AppCompatActivity {
     ImageView but_back;
     EditText timeShooze;
+    SharedPreferences saveSettings;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,14 +21,26 @@ public class SettingsActivity extends AppCompatActivity {
 
         timeShooze = findViewById(R.id.timeShooze);
 
+        saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
+        timeShooze.setText(String.valueOf(saveSettings.getInt("timeShooze", 10)));
+
         but_back = findViewById(R.id.but_back);
 
         but_back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Log.d("s", timeShooze.getText().toString());
                 finish();
             }
         });
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (!timeShooze.getText().toString().isEmpty()) {
+            saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
+
+        }
+
     }
 }
