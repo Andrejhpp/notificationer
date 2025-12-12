@@ -87,10 +87,12 @@ public class MainActivity extends AppCompatActivity {
     Button cancel_but, create_but, dop_but;
     EditText editText, editTextHour, editTextMinute;
     Chip chip, chip_music;
-    SharedPreferences prefsR, prefsT, prefsS, prefsM;
+    SharedPreferences prefsR, prefsT, prefsS, prefsM, saveSettings;
     boolean flag = false;
 
     Intent otherActivity;
+
+    ImageView imageView;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -151,12 +153,25 @@ public class MainActivity extends AppCompatActivity {
             getFlagInService(this, true);
         }
 
+        imageView = findViewById(R.id.imageViewBackground);
+
+        saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
+
         String s = getInt.getStringExtra("URI");
         if (s != null) {
             Uri uri = Uri.parse(s);
-            ImageView imageView = findViewById(R.id.imageViewBackground);
             imageView.setImageURI(uri);
         }
+        else {
+            s = saveSettings.getString("URI", "");
+            Uri uri = Uri.parse(s);
+            imageView.setImageURI(uri);
+        }
+        int brights = saveSettings.getInt("BRIGHTS", 255);
+        if (brights != 0) {
+            imageView.setColorFilter(Color.argb(255 - brights, 0, 0, 0));
+        }
+
         adapter.setReminds(remindList, timesList, musicsList);
         but_plus = findViewById(R.id.but_plus);
         dop_but = findViewById(R.id.dop_but);

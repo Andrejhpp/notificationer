@@ -11,6 +11,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.SeekBar;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -23,6 +24,7 @@ public class SettingsActivity extends AppCompatActivity {
     EditText timeShooze;
     SharedPreferences saveSettings;
     Button but_file;
+    SeekBar seekBar;
 
     ActivityResultLauncher<Intent> imagePickerLaunch;
 
@@ -44,9 +46,11 @@ public class SettingsActivity extends AppCompatActivity {
         setContentView(R.layout.settings_layout);
 
         timeShooze = findViewById(R.id.timeShooze);
+        seekBar = findViewById(R.id.brightSeekBar);
 
         saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
         timeShooze.setText(String.valueOf(saveSettings.getInt("timeShooze", 10)));
+        seekBar.setProgress(saveSettings.getInt("BRIGHTS", 10));
 
         but_back = findViewById(R.id.but_back);
 
@@ -65,6 +69,9 @@ public class SettingsActivity extends AppCompatActivity {
                     Uri imageUri = data.getData();
                     Log.d("d", "OK");
                     getContentResolver().takePersistableUriPermission(imageUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                    saveSettings.edit().putString("URI", imageUri.toString()).apply();
+                    saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
 
                     Intent activityIntent = new Intent(this, MainActivity.class);
                     activityIntent.putExtra("URI", imageUri.toString());
@@ -95,5 +102,34 @@ public class SettingsActivity extends AppCompatActivity {
             ContextCompat.startForegroundService(this, serviceIntent);
         }
 
+        saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
+
+        Intent activityIntent = new Intent(this, MainActivity.class);
+        activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
+        startActivity(activityIntent);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
