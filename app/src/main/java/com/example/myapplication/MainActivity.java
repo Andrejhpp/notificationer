@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -150,6 +151,12 @@ public class MainActivity extends AppCompatActivity {
             getFlagInService(this, true);
         }
 
+        String s = getInt.getStringExtra("URI");
+        if (s != null) {
+            Uri uri = Uri.parse(s);
+            ImageView imageView = findViewById(R.id.imageViewBackground);
+            imageView.setImageURI(uri);
+        }
         adapter.setReminds(remindList, timesList, musicsList);
         but_plus = findViewById(R.id.but_plus);
         dop_but = findViewById(R.id.dop_but);

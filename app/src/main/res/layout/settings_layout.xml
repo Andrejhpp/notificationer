@@ -61,6 +61,13 @@
                 android:hint="минуты"
                 android:inputType="number"
                 android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/but_file"
+                android:layout_width="227dp"
+                android:layout_height="match_parent"
+                android:layout_margin="16dp"
+                android:text="Выбрать файл для фона" />
         </LinearLayout>
     </ScrollView>
 
