@@ -13,10 +13,18 @@ import java.util.ArrayList;
 
 public class MusicsListAdapter extends RecyclerView.Adapter<MusicsListAdapter.ViewHolder> {
     public ArrayList<String> items;
+    public ArrayList<String> URIs;
     public int selectedPosition = -1;
 
-    public MusicsListAdapter(ArrayList<String> items) {
+    public MusicsListAdapter(ArrayList<String> items, ArrayList<String> URIs) {
         this.items = items;
+        this.URIs = URIs;
+    }
+
+    public void addItem(String item, String uri) {
+        this.items.add(item);
+        this.URIs.add(uri);
+        notifyItemInserted(items.size() - 1);
     }
 
     @Override
