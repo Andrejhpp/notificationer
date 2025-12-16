@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,6 +20,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
@@ -84,7 +87,7 @@ public class MainActivity extends AppCompatActivity {
     ArrayList<String> timesList = new ArrayList<>();
     ArrayList<String> musicsList = new ArrayList<>();
     RecyclerView recyclerView;
-    Button cancel_but, create_but, dop_but;
+    Button cancel_but, create_but, dop_but, choice_music;
     EditText editText, editTextHour, editTextMinute;
     Chip chip, chip_music;
     SharedPreferences prefsR, prefsT, prefsS, prefsM, saveSettings;
@@ -184,6 +187,25 @@ public class MainActivity extends AppCompatActivity {
         chip_music = otherLayout.findViewById(R.id.chip_music);
         editTextHour = otherLayout.findViewById(R.id.editTextHour);
         editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
+        choice_music = otherLayout.findViewById(R.id.choice_music);
+
+        ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                Intent data = result.getData();
+                if (data != null) {
+                    String value = data.getStringExtra("result");
+                    Log.d("S", "result" + value);
+                }
+            }
+        });
+
+        choice_music.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
+                launcher.launch(intent);
+            }
+        });
 
         adapter.setOnItemClickListener(new MyAdapter.OnItemClickListener() {
             @Override
@@ -285,6 +307,13 @@ public class MainActivity extends AppCompatActivity {
                 editTextHour.setEnabled(b);
                 editTextMinute.setEnabled(b);
                 chip_music.setEnabled(b);
+            }
+        });
+
+        chip_music.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+                choice_music.setEnabled(b);
             }
         });
 

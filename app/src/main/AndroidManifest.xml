@@ -35,6 +35,7 @@
         <activity android:name=".AlertDialogActivity"/>
         <activity android:name=".SettingsActivity"
             android:windowSoftInputMode="stateHidden|adjustNothing"/>
+        <activity android:name=".ChoiceMusicActivity"/>
 
         <service android:name=".TimerService"
             android:enabled="true"
