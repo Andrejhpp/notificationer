@@ -123,7 +123,7 @@ public class ListsFragment extends Fragment {
         View view = inflater.inflate(R.layout.texts_fragment_layout, container, false);
 
         TextView textView = view.findViewById(R.id.textView2);
-        textView.setText("Списики");
+        textView.setText("Списки");
 
         but_plus = view.findViewById(R.id.but_plusFragment);
 
