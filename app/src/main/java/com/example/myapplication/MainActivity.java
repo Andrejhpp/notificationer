@@ -194,6 +194,7 @@ public class MainActivity extends AppCompatActivity {
                 Intent data = result.getData();
                 if (data != null) {
                     String value = data.getStringExtra("result");
+                    int pos = data.getIntExtra("pos", 0);
                     Log.d("S", "result" + value);
                 }
             }

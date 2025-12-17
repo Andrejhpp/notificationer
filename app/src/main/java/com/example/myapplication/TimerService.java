@@ -292,7 +292,7 @@ public class TimerService extends Service {
                                 builder.setContentText(reminds.get(i));
 
                                 if (id_music != i) {
-                                    if (musics.get(i).equals("true")) {
+                                    if (!musics.get(i).equals("false")) {
                                         builder.addAction(android.R.drawable.ic_media_pause, "Выключить", stopPendingIntent);
                                         builder.addAction(android.R.drawable.ic_media_previous, "Отложить", shoozePendingInten);
                                         builder.setOngoing(true);

@@ -3,11 +3,15 @@ package com.example.myapplication;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -15,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONException;
 
+import java.io.File;
 import java.util.ArrayList;
 
 public class ChoiceMusicActivity extends AppCompatActivity {
@@ -59,7 +64,20 @@ public class ChoiceMusicActivity extends AppCompatActivity {
 
     }
 
-    ImageView but_ok;
+    ActivityResultLauncher<Intent> launcher;
+    void openMusicPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+
+        intent.setType("audio/*");
+
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        launcher.launch(intent);
+    }
+
+    ImageView but_ok, but_plus;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -82,13 +100,36 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
 
+        launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == Activity.RESULT_OK) {
+                Intent data = result.getData();
+
+                Uri musicUri = data.getData();
+
+                getContentResolver().takePersistableUriPermission(musicUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                File f = new File("" + musicUri);
+                adapter.addItem(f.getName(), musicUri.toString());
+                Log.d("S", musicUri.toString());
+            }
+        });
+
+        but_plus = findViewById(R.id.but_plus);
+
+        but_plus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openMusicPicker();
+            }
+        });
+
         but_ok = findViewById(R.id.imageView_OK);
 
         but_ok.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 Intent result = new Intent();
-                result.putExtra("result", list.get(adapter.selectedPosition));
+                result.putExtra("result", adapter.URIs.get(adapter.selectedPosition));
+                result.putExtra("pos", adapter.selectedPosition);
                 setResult(Activity.RESULT_OK, result);
 
                 finish();
