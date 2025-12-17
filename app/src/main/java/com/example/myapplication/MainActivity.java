@@ -99,6 +99,7 @@ public class MainActivity extends AppCompatActivity {
 
     String valueUri;
     int posUri = 0;
+    String LocalUriMusic;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -193,13 +194,15 @@ public class MainActivity extends AppCompatActivity {
         choice_music = otherLayout.findViewById(R.id.choice_music);
 
         valueUri = "android.resource://" + getPackageName() + "/" + R.raw.music;
+        LocalUriMusic = valueUri + "<" + posUri;
+
         ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
                 Intent data = result.getData();
                 if (data != null) {
                     valueUri = data.getStringExtra("result");
                     posUri = data.getIntExtra("pos", 0);
-                    Log.d("S", "result" + valueUri);
+                    LocalUriMusic = valueUri + "<" + posUri;
                 }
             }
         });
@@ -223,6 +226,11 @@ public class MainActivity extends AppCompatActivity {
                 else {
                     chip.setChecked(false);
                 }
+
+                if (!music.equals("false")) {
+                    LocalUriMusic = music;
+                }
+
                 create_but.setText("save");
                 create_but.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -286,7 +294,7 @@ public class MainActivity extends AppCompatActivity {
                     public void onClick(View view) {
                         Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
                         if (!music.equals("false")) {
-                            String[] values = music.split("<");
+                            String[] values = LocalUriMusic.split("<");
                             intent.putExtra("pos", Integer.parseInt(values[1]));
                         }
                         else {
@@ -345,6 +353,10 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 setContentView(otherLayout);
+
+                posUri = 0;
+                LocalUriMusic = valueUri + "<" + posUri;
+
                 create_but.setText("create");
                 create_but.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -389,7 +401,7 @@ public class MainActivity extends AppCompatActivity {
                                 }
                                 String resultMusic = "false";
                                 if (chip_music.isChecked()){
-                                    resultMusic = valueUri + "<" + posUri;
+                                    resultMusic = LocalUriMusic;
                                 }
 
                                 adapter.addRemind(editText.getText().toString(), str, resultMusic);
@@ -412,7 +424,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onClick(View view) {
                         Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
-                        intent.putExtra("pos", 0);
+                        intent.putExtra("pos", posUri);
                         launcher.launch(intent);
                     }
                 });
