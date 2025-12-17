@@ -97,6 +97,9 @@ public class MainActivity extends AppCompatActivity {
 
     ImageView imageView;
 
+    String valueUri;
+    int posUri = 0;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -189,22 +192,15 @@ public class MainActivity extends AppCompatActivity {
         editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
         choice_music = otherLayout.findViewById(R.id.choice_music);
 
+        valueUri = "android.resource://" + getPackageName() + "/" + R.raw.music;
         ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
                 Intent data = result.getData();
                 if (data != null) {
-                    String value = data.getStringExtra("result");
-                    int pos = data.getIntExtra("pos", 0);
-                    Log.d("S", "result" + value);
+                    valueUri = data.getStringExtra("result");
+                    posUri = data.getIntExtra("pos", 0);
+                    Log.d("S", "result" + valueUri);
                 }
-            }
-        });
-
-        choice_music.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
-                launcher.launch(intent);
             }
         });
 
@@ -217,7 +213,12 @@ public class MainActivity extends AppCompatActivity {
                     String[] nums = time.split(":");
                     editTextHour.setText(nums[0].toString());
                     editTextMinute.setText(nums[1].toString());
-                    chip_music.setChecked(Boolean.valueOf(music));
+                    if (music.equals("false")) {
+                        chip_music.setChecked(false);
+                    }
+                    else {
+                        chip_music.setChecked(true);
+                    }
                 }
                 else {
                     chip.setChecked(false);
@@ -253,8 +254,13 @@ public class MainActivity extends AppCompatActivity {
                                 str += editTextMinute.getText().toString();
                             }
 
+                            String resultMusic = "false";
+                            if (chip_music.isChecked()){
+                                resultMusic = valueUri + "<" + posUri;
+                            }
+
                             adapter.times.set(pos, str);
-                            adapter.musics.set(pos, Boolean.toString(chip_music.isChecked()));
+                            adapter.musics.set(pos, resultMusic);
                             getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                             flag = true;
 
@@ -271,6 +277,21 @@ public class MainActivity extends AppCompatActivity {
                         editTextHour.setText("");
                         editTextMinute.setText("");
                         setContentView(ll);
+                    }
+                });
+
+                choice_music.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
+                        if (!music.equals("false")) {
+                            String[] values = music.split("<");
+                            intent.putExtra("pos", Integer.parseInt(values[1]));
+                        }
+                        else {
+                            intent.putExtra("pos", 0);
+                        }
+                        launcher.launch(intent);
                     }
                 });
             }
@@ -308,13 +329,14 @@ public class MainActivity extends AppCompatActivity {
                 editTextHour.setEnabled(b);
                 editTextMinute.setEnabled(b);
                 chip_music.setEnabled(b);
+                choice_music.setEnabled(b && chip_music.isChecked());
             }
         });
 
         chip_music.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                choice_music.setEnabled(b);
+                choice_music.setEnabled(b && chip.isChecked());
             }
         });
 
@@ -364,7 +386,12 @@ public class MainActivity extends AppCompatActivity {
                                     }
                                     str += editTextMinute.getText().toString();
                                 }
-                                adapter.addRemind(editText.getText().toString(), str, Boolean.toString(chip_music.isChecked()));
+                                String resultMusic = "false";
+                                if (chip_music.isChecked()){
+                                    resultMusic = valueUri + "<" + posUri;
+                                }
+
+                                adapter.addRemind(editText.getText().toString(), str, resultMusic);
 
                                 getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                                 flag = true;
@@ -376,6 +403,15 @@ public class MainActivity extends AppCompatActivity {
                         editTextHour.setText("");
                         editTextMinute.setText("");
                         setContentView(ll);
+                    }
+                });
+
+                choice_music.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
+                        intent.putExtra("pos", 0);
+                        launcher.launch(intent);
                     }
                 });
             }

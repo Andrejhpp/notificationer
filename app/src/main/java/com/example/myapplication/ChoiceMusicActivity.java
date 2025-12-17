@@ -84,6 +84,8 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.choice_music_layout);
 
+        Intent MyIntent = getIntent();
+
         list = new ArrayList<>();
         URIs = new ArrayList<>();
 
@@ -94,7 +96,7 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         }
 
         adapter = new MusicsListAdapter(list, URIs);
-
+        adapter.selectedPosition = MyIntent.getIntExtra("pos", 0);
         recyclerView = findViewById(R.id.recyclerMusics);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
