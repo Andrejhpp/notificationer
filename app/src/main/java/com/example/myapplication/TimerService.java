@@ -200,6 +200,7 @@ public class TimerService extends Service {
 
             if (id_music != -1 && !(id_music > times.size())){
                 times.set(id_music, "0");
+                musics.set(id_music, "false");
             }
 
             boolean a = true;
@@ -296,6 +297,18 @@ public class TimerService extends Service {
                                         builder.addAction(android.R.drawable.ic_media_pause, "Выключить", stopPendingIntent);
                                         builder.addAction(android.R.drawable.ic_media_previous, "Отложить", shoozePendingInten);
                                         builder.setOngoing(true);
+
+                                        String[] values = musics.get(i).split("<");
+                                        Log.d("D", "value: " + values[0]);
+                                        mediaPlayer = new MediaPlayer();
+                                        mediaPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                                        try {
+                                            mediaPlayer.setDataSource(TimerService.this, Uri.parse(values[0]));
+                                            mediaPlayer.setLooping(true);
+                                            mediaPlayer.prepare();
+                                        } catch (IOException e) {
+                                            throw new RuntimeException(e);
+                                        }
                                         mediaPlayer.start();
                                     }
 

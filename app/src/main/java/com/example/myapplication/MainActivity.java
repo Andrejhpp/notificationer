@@ -262,6 +262,7 @@ public class MainActivity extends AppCompatActivity {
                             adapter.times.set(pos, str);
                             adapter.musics.set(pos, resultMusic);
                             getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
+                            getFlagInService(MainActivity.this, true);
                             flag = true;
 
                             Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(pos), Toast.LENGTH_SHORT).show();
@@ -394,6 +395,7 @@ public class MainActivity extends AppCompatActivity {
                                 adapter.addRemind(editText.getText().toString(), str, resultMusic);
 
                                 getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
+                                getFlagInService(MainActivity.this, true);
                                 flag = true;
 
                                 Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(adapter.times.size() - 1), Toast.LENGTH_SHORT).show();
