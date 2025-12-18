@@ -54,7 +54,7 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         try {
             JSONArray jsonArrayL = new JSONArray(jsonList);
             JSONArray jsonArrayU = new JSONArray(jsonUri);
-            for (int i = 0; i < jsonArrayU.length(); i++) {
+            for (int i = 1; i < jsonArrayU.length(); i++) {
                 list.add(jsonArrayL.getString(i));
                 URIs.add(jsonArrayU.getString(i));
             }
@@ -88,6 +88,8 @@ public class ChoiceMusicActivity extends AppCompatActivity {
 
         list = new ArrayList<>();
         URIs = new ArrayList<>();
+        list.add("Default");
+        URIs.add("android.resource://" + getPackageName() + "/" + R.raw.music);
 
         try {
             loadLists();
