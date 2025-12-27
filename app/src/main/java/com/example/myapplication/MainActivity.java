@@ -175,9 +175,7 @@ public class MainActivity extends AppCompatActivity {
             imageView.setImageURI(uri);
         }
         int brights = saveSettings.getInt("BRIGHTS", 255);
-        if (brights != 0) {
-            imageView.setColorFilter(Color.argb(255 - brights, 0, 0, 0));
-        }
+        imageView.setImageAlpha(brights);
 
         adapter.setReminds(remindList, timesList, musicsList);
         but_plus = findViewById(R.id.but_plus);
