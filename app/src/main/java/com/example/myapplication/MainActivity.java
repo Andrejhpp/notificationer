@@ -89,7 +89,7 @@ public class MainActivity extends AppCompatActivity {
     RecyclerView recyclerView;
     Button cancel_but, create_but, dop_but, choice_music;
     EditText editText, editTextHour, editTextMinute;
-    Chip chip_music;
+    //Chip chip_music;
     SharedPreferences prefsR, prefsT, prefsS, prefsM, saveSettings;
     boolean flag = false;
 
@@ -185,13 +185,11 @@ public class MainActivity extends AppCompatActivity {
         cancel_but = otherLayout.findViewById(R.id.cancel_button);
         create_but = otherLayout.findViewById(R.id.create_button);
         editText = otherLayout.findViewById(R.id.editText);
-        //chip = otherLayout.findViewById(R.id.chip);
-        chip_music = otherLayout.findViewById(R.id.chip_music);
         editTextHour = otherLayout.findViewById(R.id.editTextHour);
         editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
         choice_music = otherLayout.findViewById(R.id.choice_music);
 
-        valueUri = "android.resource://" + getPackageName() + "/" + R.raw.music;
+        valueUri = "None";
         LocalUriMusic = valueUri + "<" + posUri;
 
         ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -213,12 +211,6 @@ public class MainActivity extends AppCompatActivity {
                     String[] nums = time.split(":");
                     editTextHour.setText(nums[0].toString());
                     editTextMinute.setText(nums[1].toString());
-                    if (music.equals("false")) {
-                        chip_music.setChecked(false);
-                    }
-                    else {
-                        chip_music.setChecked(true);
-                    }
                 }
 
                 if (!music.equals("false")) {
@@ -257,7 +249,7 @@ public class MainActivity extends AppCompatActivity {
                             }
 
                             String resultMusic = "false";
-                            if (chip_music.isChecked()){
+                            if (!valueUri.equals("None")){
                                 resultMusic = valueUri + "<" + posUri;
                             }
 
@@ -328,13 +320,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        chip_music.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                choice_music.setEnabled(b);
-            }
-        });
-
         but_plus.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -388,7 +373,7 @@ public class MainActivity extends AppCompatActivity {
                                     str += editTextMinute.getText().toString();
                                 }
                                 String resultMusic = "false";
-                                if (chip_music.isChecked()){
+                                if (!valueUri.equals("None")){
                                     resultMusic = LocalUriMusic;
                                 }
 
