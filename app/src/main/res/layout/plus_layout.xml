@@ -9,14 +9,15 @@
         android:id="@+id/editText"
         android:layout_width="327dp"
         android:layout_height="71dp"
-        android:layout_marginTop="60dp"
         android:ems="10"
         android:hint="Введите текст"
         android:inputType="text"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.415"
+        app:layout_constraintHorizontal_bias="0.416"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.08" />
 
     <Button
         android:id="@+id/cancel_button"
@@ -42,24 +43,12 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.888" />
 
-    <com.google.android.material.chip.Chip
-        android:id="@+id/chip"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="196dp"
-        android:checkable="true"
-        android:text="Уведомление"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.121"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
     <EditText
         android:id="@+id/editTextHour"
         android:layout_width="100dp"
         android:layout_height="50dp"
         android:ems="10"
-        android:enabled="false"
+        android:enabled="true"
         android:hint="Hour"
         android:inputType="number"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -74,7 +63,7 @@
         android:layout_width="100dp"
         android:layout_height="50dp"
         android:ems="10"
-        android:enabled="false"
+        android:enabled="true"
         android:hint="Minute"
         android:inputType="number"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -89,7 +78,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checkable="true"
-        android:enabled="false"
+        android:enabled="true"
         android:text="звуковой сигнал"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

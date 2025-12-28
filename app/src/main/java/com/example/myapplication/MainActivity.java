@@ -89,7 +89,7 @@ public class MainActivity extends AppCompatActivity {
     RecyclerView recyclerView;
     Button cancel_but, create_but, dop_but, choice_music;
     EditText editText, editTextHour, editTextMinute;
-    Chip chip, chip_music;
+    Chip chip_music;
     SharedPreferences prefsR, prefsT, prefsS, prefsM, saveSettings;
     boolean flag = false;
 
@@ -185,7 +185,7 @@ public class MainActivity extends AppCompatActivity {
         cancel_but = otherLayout.findViewById(R.id.cancel_button);
         create_but = otherLayout.findViewById(R.id.create_button);
         editText = otherLayout.findViewById(R.id.editText);
-        chip = otherLayout.findViewById(R.id.chip);
+        //chip = otherLayout.findViewById(R.id.chip);
         chip_music = otherLayout.findViewById(R.id.chip_music);
         editTextHour = otherLayout.findViewById(R.id.editTextHour);
         editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
@@ -210,7 +210,6 @@ public class MainActivity extends AppCompatActivity {
             public void onRemindClick(String remind, String time, String music, int pos) {
                 setContentView(otherLayout); editText.setText(remind);
                 if (!time.equals("0")) {
-                    chip.setChecked(true);
                     String[] nums = time.split(":");
                     editTextHour.setText(nums[0].toString());
                     editTextMinute.setText(nums[1].toString());
@@ -220,9 +219,6 @@ public class MainActivity extends AppCompatActivity {
                     else {
                         chip_music.setChecked(true);
                     }
-                }
-                else {
-                    chip.setChecked(false);
                 }
 
                 if (!music.equals("false")) {
@@ -234,7 +230,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onClick(View view) {
                         adapter.remind.set(pos, editText.getText().toString());
-                        if (chip.isChecked()) {
+                        if (!(editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty())) {
                             if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
                                 Toast.makeText(MainActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
                                 return;
@@ -278,6 +274,8 @@ public class MainActivity extends AppCompatActivity {
                             if (flag) {
                                 getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                             }
+
+                            Toast.makeText(MainActivity.this, "Без уведомления", Toast.LENGTH_SHORT).show();
                         }
                         adapter.setReminds(adapter.remind, adapter.times, adapter.musics);
                         editText.setText("");
@@ -330,20 +328,10 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        chip.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                editTextHour.setEnabled(b);
-                editTextMinute.setEnabled(b);
-                chip_music.setEnabled(b);
-                choice_music.setEnabled(b && chip_music.isChecked());
-            }
-        });
-
         chip_music.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                choice_music.setEnabled(b && chip.isChecked());
+                choice_music.setEnabled(b);
             }
         });
 
@@ -364,12 +352,14 @@ public class MainActivity extends AppCompatActivity {
                             return;
                         }
 
-                        if (!chip.isChecked()) {
+                        if (editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty()) {
                             adapter.addRemind(editText.getText().toString(), "0", "false");
 
                             if (flag) {
                                 getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                             }
+
+                            Toast.makeText(MainActivity.this, "Без уведомления", Toast.LENGTH_SHORT).show();
                         }
                         else {
                             if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
