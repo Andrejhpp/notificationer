@@ -97,12 +97,15 @@ public class MainActivity extends AppCompatActivity {
     Intent otherActivity;
 
     ImageView imageView;
+    int brights;
 
     String valueUri;
     int posUri = 0;
     String LocalUriMusic;
 
     TextView textMusic;
+
+    ActivityResultLauncher<Intent> settingsLauncher;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -167,17 +170,13 @@ public class MainActivity extends AppCompatActivity {
 
         saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
 
-        String s = getInt.getStringExtra("URI");
-        if (s != null) {
+        String s = saveSettings.getString("URI", "");
+        if (!s.isEmpty()) {
             Uri uri = Uri.parse(s);
             imageView.setImageURI(uri);
         }
-        else {
-            s = saveSettings.getString("URI", "");
-            Uri uri = Uri.parse(s);
-            imageView.setImageURI(uri);
-        }
-        int brights = saveSettings.getInt("BRIGHTS", 255);
+
+        brights = saveSettings.getInt("BRIGHTS", 255);
         imageView.setImageAlpha(brights);
 
         adapter.setReminds(remindList, timesList, musicsList);
@@ -356,7 +355,7 @@ public class MainActivity extends AppCompatActivity {
 
                 textMusic.setText("Без музыки");
 
-                create_but.setText("create");
+                create_but.setText("Create");
                 create_but.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -442,11 +441,27 @@ public class MainActivity extends AppCompatActivity {
 
         but_settings = findViewById(R.id.but_settings);
 
+        settingsLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == MainActivity.RESULT_OK) {
+                Intent data = result.getData();
+                if (data != null) {
+                    String u = data.getStringExtra("URI");
+                    if (u != null) {
+                        Uri uri = Uri.parse(u);
+                        imageView.setImageURI(uri);
+                    }
+
+                    brights = data.getIntExtra("BRIGHTS_IMAGE", brights);
+                    imageView.setImageAlpha(brights);
+                }
+            }
+        });
+
         but_settings.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 Intent settingsActivity = new Intent(MainActivity.this, SettingsActivity.class);
-                startActivity(settingsActivity);
+                settingsLauncher.launch(settingsActivity);
             }
         });
     }

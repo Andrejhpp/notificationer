@@ -153,7 +153,7 @@ public class PlusTextActivity extends AppCompatActivity {
                 }
             });
 
-            but_create.setText("save");
+            but_create.setText("Save");
             but_create.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -187,7 +187,7 @@ public class PlusTextActivity extends AppCompatActivity {
                 }
             });
 
-            but_create.setText("create");
+            but_create.setText("Create");
             but_create.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {

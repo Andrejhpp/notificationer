@@ -57,6 +57,22 @@ public class SettingsActivity extends AppCompatActivity {
         but_back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                if (!timeShooze.getText().toString().isEmpty()) {
+                    saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
+                    Intent serviceIntent = new Intent(SettingsActivity.this, TimerService.class);
+
+                    serviceIntent.setAction("SET_SHOOZE_TIME");
+                    serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
+                    ContextCompat.startForegroundService(SettingsActivity.this, serviceIntent);
+                }
+
+                saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
+
+                Intent activityIntent = new Intent(SettingsActivity.this, MainActivity.class);
+                activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
+
+                setResult(MainActivity.RESULT_OK, activityIntent);
+
                 finish();
             }
         });
@@ -75,7 +91,10 @@ public class SettingsActivity extends AppCompatActivity {
 
                     Intent activityIntent = new Intent(this, MainActivity.class);
                     activityIntent.putExtra("URI", imageUri.toString());
-                    startActivity(activityIntent);
+
+                    setResult(RESULT_OK, activityIntent);
+
+                    finish();
                 }
             }
         });
@@ -93,20 +112,6 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (!timeShooze.getText().toString().isEmpty()) {
-            saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
-            Intent serviceIntent = new Intent(this, TimerService.class);
-
-            serviceIntent.setAction("SET_SHOOZE_TIME");
-            serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
-            ContextCompat.startForegroundService(this, serviceIntent);
-        }
-
-        saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
-
-        Intent activityIntent = new Intent(this, MainActivity.class);
-        activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
-        startActivity(activityIntent);
     }
 }
 
