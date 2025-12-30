@@ -38,6 +38,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.jspecify.annotations.NonNull;
 
+import java.io.File;
 import java.util.ArrayList;
 
 
@@ -100,6 +101,8 @@ public class MainActivity extends AppCompatActivity {
     String valueUri;
     int posUri = 0;
     String LocalUriMusic;
+
+    TextView textMusic;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -188,6 +191,7 @@ public class MainActivity extends AppCompatActivity {
         editTextHour = otherLayout.findViewById(R.id.editTextHour);
         editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
         choice_music = otherLayout.findViewById(R.id.choice_music);
+        textMusic = otherLayout.findViewById(R.id.textMusic);
 
         valueUri = "None";
         LocalUriMusic = valueUri + "<" + posUri;
@@ -197,6 +201,16 @@ public class MainActivity extends AppCompatActivity {
                 Intent data = result.getData();
                 if (data != null) {
                     valueUri = data.getStringExtra("result");
+
+                    File f = new File("" + valueUri);
+                    if (f.getName().equals("None")) {
+                        textMusic.setText("Без музыки");
+                    } else if (f.getName().equals("2131755008")) {
+                        textMusic.setText("Default");
+                    } else {
+                        textMusic.setText(f.getName());
+                    }
+
                     posUri = data.getIntExtra("pos", 0);
                     LocalUriMusic = valueUri + "<" + posUri;
                 }
@@ -215,6 +229,18 @@ public class MainActivity extends AppCompatActivity {
 
                 if (!music.equals("false")) {
                     LocalUriMusic = music;
+                    String[] v = LocalUriMusic.split("<");
+                    File f = new File("" + v[0]);
+                    if (f.getName().equals("None")) {
+                        textMusic.setText("Без музыки");
+                    } else if (f.getName().equals("2131755008")) {
+                        textMusic.setText("Default");
+                    } else {
+                        textMusic.setText(f.getName());
+                    }
+                }
+                else {
+                    textMusic.setText("Без музыки");
                 }
 
                 create_but.setText("save");
@@ -327,6 +353,8 @@ public class MainActivity extends AppCompatActivity {
 
                 posUri = 0;
                 LocalUriMusic = valueUri + "<" + posUri;
+
+                textMusic.setText("Без музыки");
 
                 create_but.setText("create");
                 create_but.setOnClickListener(new View.OnClickListener() {
