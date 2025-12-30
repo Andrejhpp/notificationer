@@ -11,6 +11,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -27,6 +28,83 @@ public class PlusListActivity extends AppCompatActivity {
     ListAdapter adapter;
 
     String text;
+
+    public void cancelForEmpty() {
+        new AlertDialog.Builder(PlusListActivity.this)
+                .setTitle("Сохранить данные")
+                .setMessage("Вы уверены что хотите выйти без сохранения")
+                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        if (editTextHeadLine.getText().toString().isEmpty()) {
+                            Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                            dialogInterface.cancel();
+                            return;
+                        }
+
+                        Intent intent = new Intent();
+
+                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                        intent.putExtra("list", adapter.headLines);
+                        intent.putExtra("pos", -1);
+
+                        setResult(RESULT_OK, intent);
+
+                        finish();
+                    }
+                })
+                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        finish();
+                    }
+                })
+                .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        dialogInterface.cancel();
+                    }
+                })
+                .setIcon(android.R.drawable.ic_dialog_alert).show();
+    }
+    public void cancelForNotEmpty(Intent getInt) {
+        new AlertDialog.Builder(PlusListActivity.this)
+                .setTitle("Сохранить изменения")
+                .setMessage("Вы уверены что хотите выйти без сохранения")
+                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        if (editTextHeadLine.getText().toString().isEmpty()) {
+                            Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                            dialogInterface.cancel();
+                            return;
+                        }
+
+                        Intent intent = new Intent();
+
+                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                        intent.putExtra("list", adapter.headLines);
+                        intent.putExtra("pos", getInt.getIntExtra("pos", -1));
+
+                        setResult(RESULT_OK, intent);
+
+                        finish();
+                    }
+                })
+                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        finish();
+                    }
+                })
+                .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        dialogInterface.cancel();
+                    }
+                })
+                .setIcon(android.R.drawable.ic_dialog_alert).show();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,42 +153,21 @@ public class PlusListActivity extends AppCompatActivity {
         });
 
         if (text.isEmpty()) {
-            but_cancel.setOnClickListener(new View.OnClickListener() {
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
-                public void onClick(View view) {
-                    new AlertDialog.Builder(PlusListActivity.this)
-                            .setTitle("Сохранить данные")
-                            .setMessage("Вы уверены что хотите выйти без сохранения")
-                            .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    if (editTextHeadLine.getText().toString().isEmpty()) {
-                                        Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
-                                        dialogInterface.cancel();
-                                        return;
-                                    }
-
-                                    Intent intent = new Intent();
-
-                                    intent.putExtra("headLine", editTextHeadLine.getText().toString());
-                                    intent.putExtra("list", adapter.headLines);
-                                    intent.putExtra("pos", -1);
-
-                                    setResult(RESULT_OK, intent);
-
-                                    finish();
-                                }
-                            })
-                            .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(DialogInterface dialogInterface, int i) {
-                                    finish();
-                                }
-                            }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                public void handleOnBackPressed() {
+                    cancelForEmpty();
                 }
             });
 
-            but_create.setText("create");
+            but_cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    cancelForEmpty();
+                }
+            });
+
+            but_create.setText("Create");
             but_create.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -131,6 +188,33 @@ public class PlusListActivity extends AppCompatActivity {
             });
         }
         else {
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    boolean a = false;
+                    if (!text.equals(editTextHeadLine.getText().toString())){
+                        a = true;
+                    }
+                    if (!a) {
+                        if (headLines.size() == adapter.headLines.size()) {
+                            for (int i = 0; i < headLines.size(); i++) {
+                                if (!headLines.get(i).equals(adapter.headLines.get(i))) {
+                                    a = true;
+                                    break;
+                                }
+                            }
+                        } else {
+                            a = true;
+                        }
+                    }
+                    if (a) {
+                        cancelForNotEmpty(getInt);
+                    }
+                    else {
+                        finish();
+                    }
+                }
+            });
             but_cancel.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -151,35 +235,7 @@ public class PlusListActivity extends AppCompatActivity {
                         }
                     }
                     if (a) {
-                        new AlertDialog.Builder(PlusListActivity.this)
-                                .setTitle("Сохранить изменения")
-                                .setMessage("Вы уверены что хотите выйти без сохранения")
-                                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialogInterface, int i) {
-                                        if (editTextHeadLine.getText().toString().isEmpty()) {
-                                            Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
-                                            dialogInterface.cancel();
-                                            return;
-                                        }
-
-                                        Intent intent = new Intent();
-
-                                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
-                                        intent.putExtra("list", adapter.headLines);
-                                        intent.putExtra("pos", getInt.getIntExtra("pos", -1));
-
-                                        setResult(RESULT_OK, intent);
-
-                                        finish();
-                                    }
-                                })
-                                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialogInterface, int i) {
-                                        finish();
-                                    }
-                                }).setIcon(android.R.drawable.ic_dialog_alert).show();
+                        cancelForNotEmpty(getInt);
                     }
                     else {
                         finish();
