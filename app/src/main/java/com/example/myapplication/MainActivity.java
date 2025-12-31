@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -104,6 +106,29 @@ public class MainActivity extends AppCompatActivity {
     String LocalUriMusic;
 
     TextView textMusic;
+
+    String getFileName(Context context, Uri uri) {
+        String result = null;
+
+        if ("content".equals(uri.getScheme())) {
+
+            try (Cursor cursor = context.getContentResolver().query(uri, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+
+                    if (idx != -1) {
+                        result = cursor.getString(idx);
+                    }
+                }
+            }
+        }
+
+        if (result == null) {
+            result = uri.getLastPathSegment();
+        }
+
+        return result;
+    }
 
     ActivityResultLauncher<Intent> settingsLauncher;
 
@@ -207,7 +232,7 @@ public class MainActivity extends AppCompatActivity {
                     } else if (f.getName().equals("2131755008")) {
                         textMusic.setText("Default");
                     } else {
-                        textMusic.setText(f.getName());
+                        textMusic.setText(getFileName(this, Uri.parse(valueUri)));
                     }
 
                     posUri = data.getIntExtra("pos", 0);
@@ -235,7 +260,7 @@ public class MainActivity extends AppCompatActivity {
                     } else if (f.getName().equals("2131755008")) {
                         textMusic.setText("Default");
                     } else {
-                        textMusic.setText(f.getName());
+                        textMusic.setText(getFileName(MainActivity.this, Uri.parse(v[0])));
                     }
                 }
                 else {

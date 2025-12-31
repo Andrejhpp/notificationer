@@ -1,10 +1,13 @@
 package com.example.myapplication;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -77,6 +80,29 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         launcher.launch(intent);
     }
 
+    String getFileName(Context context, Uri uri) {
+        String result = null;
+
+        if ("content".equals(uri.getScheme())) {
+
+            try (Cursor cursor = context.getContentResolver().query(uri, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+
+                    if (idx != -1) {
+                        result = cursor.getString(idx);
+                    }
+                }
+            }
+        }
+
+        if (result == null) {
+            result = uri.getLastPathSegment();
+        }
+
+        return result;
+    }
+
     ImageView but_ok, but_plus;
 
     @Override
@@ -113,8 +139,8 @@ public class ChoiceMusicActivity extends AppCompatActivity {
                 Uri musicUri = data.getData();
 
                 getContentResolver().takePersistableUriPermission(musicUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                File f = new File("" + musicUri);
-                adapter.addItem(f.getName(), musicUri.toString());
+
+                adapter.addItem(getFileName(this, musicUri), musicUri.toString());
                 Log.d("S", musicUri.toString());
             }
         });
