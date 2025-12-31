@@ -29,6 +29,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     ActivityResultLauncher<Intent> imagePickerLaunch;
 
+    int last_time;
+
     void openImagePicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
 
@@ -43,12 +45,14 @@ public class SettingsActivity extends AppCompatActivity {
 
     void back() {
         if (!timeShooze.getText().toString().isEmpty()) {
-            saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
-            Intent serviceIntent = new Intent(SettingsActivity.this, TimerService.class);
+            if (Integer.parseInt(timeShooze.getText().toString()) != last_time) {
+                saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
+                Intent serviceIntent = new Intent(SettingsActivity.this, TimerService.class);
 
-            serviceIntent.setAction("SET_SHOOZE_TIME");
-            serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
-            ContextCompat.startForegroundService(SettingsActivity.this, serviceIntent);
+                serviceIntent.setAction("SET_SHOOZE_TIME");
+                serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
+                ContextCompat.startForegroundService(SettingsActivity.this, serviceIntent);
+            }
         }
 
         saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
@@ -70,7 +74,8 @@ public class SettingsActivity extends AppCompatActivity {
         seekBar = findViewById(R.id.brightSeekBar);
 
         saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
-        timeShooze.setText(String.valueOf(saveSettings.getInt("timeShooze", 10)));
+        last_time = saveSettings.getInt("timeShooze", 10);
+        timeShooze.setText(String.valueOf(last_time));
         seekBar.setProgress(saveSettings.getInt("BRIGHTS", 10));
 
         but_back = findViewById(R.id.but_back);
