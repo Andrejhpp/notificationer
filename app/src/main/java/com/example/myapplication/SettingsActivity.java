@@ -13,6 +13,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -40,6 +41,26 @@ public class SettingsActivity extends AppCompatActivity {
         imagePickerLaunch.launch(intent);
     }
 
+    void back() {
+        if (!timeShooze.getText().toString().isEmpty()) {
+            saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
+            Intent serviceIntent = new Intent(SettingsActivity.this, TimerService.class);
+
+            serviceIntent.setAction("SET_SHOOZE_TIME");
+            serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
+            ContextCompat.startForegroundService(SettingsActivity.this, serviceIntent);
+        }
+
+        saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
+
+        Intent activityIntent = new Intent(SettingsActivity.this, MainActivity.class);
+        activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
+
+        setResult(MainActivity.RESULT_OK, activityIntent);
+
+        finish();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -54,26 +75,17 @@ public class SettingsActivity extends AppCompatActivity {
 
         but_back = findViewById(R.id.but_back);
 
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                back();
+            }
+        });
+
         but_back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (!timeShooze.getText().toString().isEmpty()) {
-                    saveSettings.edit().putInt("timeShooze", Integer.parseInt(timeShooze.getText().toString())).apply();
-                    Intent serviceIntent = new Intent(SettingsActivity.this, TimerService.class);
-
-                    serviceIntent.setAction("SET_SHOOZE_TIME");
-                    serviceIntent.putExtra("time", Integer.parseInt(timeShooze.getText().toString()));
-                    ContextCompat.startForegroundService(SettingsActivity.this, serviceIntent);
-                }
-
-                saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
-
-                Intent activityIntent = new Intent(SettingsActivity.this, MainActivity.class);
-                activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
-
-                setResult(MainActivity.RESULT_OK, activityIntent);
-
-                finish();
+                back();
             }
         });
 
