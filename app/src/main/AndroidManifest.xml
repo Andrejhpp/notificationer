@@ -29,9 +29,10 @@
             </intent-filter>
         </activity>
         <activity android:name=".OtherActivity"/>
-        <activity android:name=".PlusTextActivity"/>
+        <activity android:name=".PlusTextActivity"
+            android:windowSoftInputMode="stateAlwaysVisible"/>
         <activity android:name=".PlusListActivity"
-            android:windowSoftInputMode="stateHidden|adjustNothing"/>
+            android:windowSoftInputMode="stateAlwaysVisible|adjustPan"/>
         <activity android:name=".AlertDialogActivity"/>
         <activity android:name=".SettingsActivity"
             android:windowSoftInputMode="stateHidden|adjustNothing"/>
