@@ -144,14 +144,14 @@ public class PlusTextActivity extends AppCompatActivity {
             getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
                 public void handleOnBackPressed() {
-                    cancelForEmpty(intentForGet);
+                    cancelForNotEmpty(intentForGet);
                 }
             });
 
             but_cancel.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    cancelForEmpty(intentForGet);
+                    cancelForNotEmpty(intentForGet);
                 }
             });
 
@@ -185,14 +185,14 @@ public class PlusTextActivity extends AppCompatActivity {
             getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
                 public void handleOnBackPressed() {
-                    cancelForNotEmpty(intentForGet);
+                    cancelForEmpty(intentForGet);
                 }
             });
 
             but_cancel.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    cancelForNotEmpty(intentForGet);
+                    cancelForEmpty(intentForGet);
                 }
             });
 

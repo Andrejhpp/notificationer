@@ -32,42 +32,47 @@ public class PlusListActivity extends AppCompatActivity {
     String text;
 
     public void cancelForEmpty() {
-        new AlertDialog.Builder(PlusListActivity.this)
-                .setTitle("Сохранить данные")
-                .setMessage("Вы уверены что хотите выйти без сохранения")
-                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        if (editTextHeadLine.getText().toString().isEmpty()) {
-                            Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
-                            dialogInterface.cancel();
-                            return;
+        if (!(editTextHeadLine.getText().toString().isEmpty() && adapter.headLines.isEmpty())) {
+            new AlertDialog.Builder(PlusListActivity.this)
+                    .setTitle("Сохранить данные")
+                    .setMessage("Вы уверены что хотите выйти без сохранения")
+                    .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            if (editTextHeadLine.getText().toString().isEmpty()) {
+                                Toast.makeText(PlusListActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                dialogInterface.cancel();
+                                return;
+                            }
+
+                            Intent intent = new Intent();
+
+                            intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                            intent.putExtra("list", adapter.headLines);
+                            intent.putExtra("pos", -1);
+
+                            setResult(RESULT_OK, intent);
+
+                            finish();
                         }
-
-                        Intent intent = new Intent();
-
-                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
-                        intent.putExtra("list", adapter.headLines);
-                        intent.putExtra("pos", -1);
-
-                        setResult(RESULT_OK, intent);
-
-                        finish();
-                    }
-                })
-                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        finish();
-                    }
-                })
-                .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        dialogInterface.cancel();
-                    }
-                })
-                .setIcon(android.R.drawable.ic_dialog_alert).show();
+                    })
+                    .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            finish();
+                        }
+                    })
+                    .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            dialogInterface.cancel();
+                        }
+                    })
+                    .setIcon(android.R.drawable.ic_dialog_alert).show();
+        }
+        else {
+            finish();
+        }
     }
     public void cancelForNotEmpty(Intent getInt) {
         new AlertDialog.Builder(PlusListActivity.this)
