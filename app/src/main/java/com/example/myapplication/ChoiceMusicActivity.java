@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
@@ -23,6 +24,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 
 public class ChoiceMusicActivity extends AppCompatActivity {
@@ -105,6 +107,9 @@ public class ChoiceMusicActivity extends AppCompatActivity {
 
     ImageView but_ok, but_plus;
 
+    Button butL;
+    MediaPlayer mp;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -167,6 +172,31 @@ public class ChoiceMusicActivity extends AppCompatActivity {
                 finish();
             }
         });
+
+        mp = new MediaPlayer();
+        butL = findViewById(R.id.buttonListen);
+
+        butL.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (adapter.selectedPosition != 0) {
+                    if (mp.isPlaying()){
+                        mp.stop();
+                        mp.reset();
+                    }
+
+                    try {
+                        mp.setDataSource(ChoiceMusicActivity.this, Uri.parse(adapter.URIs.get(adapter.selectedPosition)));
+                        mp.setLooping(true);
+                        mp.prepare();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+
+                    mp.start();
+                }
+            }
+        });
     }
 
     @Override
@@ -174,5 +204,10 @@ public class ChoiceMusicActivity extends AppCompatActivity {
         super.onDestroy();
 
         saveLists();
+
+        if (mp != null) {
+            mp.stop();
+            mp = null;
+        }
     }
 }
