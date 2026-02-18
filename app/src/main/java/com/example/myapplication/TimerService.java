@@ -102,7 +102,7 @@ public class TimerService extends Service {
     public void MyStartActivity (Intent intent) {
         startActivity(intent);
     }
-    public void checkStopService () {
+    public boolean checkStopService () {
         boolean a = true;
         for (int i = 0; i < times.size(); i++) {
             if (!times.get(i).equals("0")) {
@@ -115,6 +115,8 @@ public class TimerService extends Service {
             isRunning = false;
             stopSelf();
         }
+
+        return a;
     }
 
     @Override
@@ -311,12 +313,18 @@ public class TimerService extends Service {
                                         }
                                         mediaPlayer.start();
                                     }
+                                    else {
+                                        times.set(i, "0");
+                                        musics.set(i, "false");
+                                    }
 
                                     Notification notification = builder.build();
                                     notificationManager.notify(id, notification);
                                     Log.d("i", "id: " + id);
                                     id_music = i;
                                     id += 1;
+
+                                    Log.d("as", "Stop: "+checkStopService());
                                 }
                             }
                         }
