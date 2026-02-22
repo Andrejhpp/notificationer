@@ -119,6 +119,22 @@ public class TimerService extends Service {
         return a;
     }
 
+    public boolean checkStopServiceForResult() {
+        boolean a = true;
+        for (int i = 0; i < times.size(); i++) {
+            if (!times.get(i).equals("0")) {
+                a = false;
+                break;
+            }
+        }
+
+        if (a) {
+            isRunning = false;
+        }
+
+        return a;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -205,13 +221,7 @@ public class TimerService extends Service {
                 musics.set(id_music, "false");
             }
 
-            boolean a = true;
-            for (int i = 0; i < times.size(); i++) {
-                if (!times.get(i).equals("0")) {
-                    a = false;
-                    break;
-                }
-            }
+            boolean a = checkStopServiceForResult();
 
             saveRemind(reminds, times, musics, !a);
             id_music = -1;
