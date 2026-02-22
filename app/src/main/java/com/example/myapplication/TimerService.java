@@ -300,12 +300,11 @@ public class TimerService extends Service {
                                         builder.addAction(android.R.drawable.ic_media_previous, "Отложить", shoozePendingInten);
                                         builder.setOngoing(true);
 
-                                        String[] values = musics.get(i).split("<");
-                                        Log.d("D", "value: " + values[0]);
+                                        Log.d("D", "value: " + musics.get(i));
                                         mediaPlayer = new MediaPlayer();
                                         mediaPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
                                         try {
-                                            mediaPlayer.setDataSource(TimerService.this, Uri.parse(values[0]));
+                                            mediaPlayer.setDataSource(TimerService.this, Uri.parse(musics.get(i)));
                                             mediaPlayer.setLooping(true);
                                             mediaPlayer.prepare();
                                         } catch (IOException e) {

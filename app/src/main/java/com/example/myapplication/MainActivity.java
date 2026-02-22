@@ -300,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
 
                             String resultMusic = "false";
                             if (!valueUri.equals("None")){
-                                resultMusic = valueUri + "<" + posUri;
+                                resultMusic = valueUri;
                             }
 
                             adapter.times.set(pos, str);
@@ -426,7 +426,7 @@ public class MainActivity extends AppCompatActivity {
                                 }
                                 String resultMusic = "false";
                                 if (!valueUri.equals("None")){
-                                    resultMusic = LocalUriMusic;
+                                    resultMusic = valueUri;
                                 }
 
                                 adapter.addRemind(editText.getText().toString(), str, resultMusic);
