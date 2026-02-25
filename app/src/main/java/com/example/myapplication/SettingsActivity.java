@@ -12,11 +12,13 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.SeekBar;
+import android.widget.Switch;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 
@@ -26,6 +28,7 @@ public class SettingsActivity extends AppCompatActivity {
     SharedPreferences saveSettings;
     Button but_file;
     SeekBar seekBar;
+    SwitchCompat switchAlert;
 
     ActivityResultLauncher<Intent> imagePickerLaunch;
 
@@ -56,6 +59,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
+        saveSettings.edit().putBoolean("switchAlert", switchAlert.isChecked()).apply();
 
         Intent activityIntent = new Intent(SettingsActivity.this, MainActivity.class);
         activityIntent.putExtra("BRIGHTS_IMAGE", seekBar.getProgress());
@@ -72,13 +76,14 @@ public class SettingsActivity extends AppCompatActivity {
 
         timeShooze = findViewById(R.id.timeShooze);
         seekBar = findViewById(R.id.brightSeekBar);
+        but_back = findViewById(R.id.but_back);
+        switchAlert = findViewById(R.id.AlertSwitch);
 
         saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
         last_time = saveSettings.getInt("timeShooze", 10);
         timeShooze.setText(String.valueOf(last_time));
         seekBar.setProgress(saveSettings.getInt("BRIGHTS", 10));
-
-        but_back = findViewById(R.id.but_back);
+        switchAlert.setChecked(saveSettings.getBoolean("switchAlert", false));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

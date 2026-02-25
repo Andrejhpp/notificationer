@@ -4,7 +4,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -24,8 +26,12 @@ public class PlusTextActivity extends AppCompatActivity {
     SeekBar seekBar;
     TextView textViewSize;
 
-    public void cancelForEmpty(Intent intentForGet) {
-        if (!text.equals(editText.getText().toString()) || !headLine.equals(editTextHeadLine.getText().toString())) {
+    SharedPreferences settings;
+
+    boolean showAlert = true;
+
+    public void cancelForNotEmpty(Intent intentForGet) {
+        if ((!text.equals(editText.getText().toString()) || !headLine.equals(editTextHeadLine.getText().toString())) && showAlert) {
             new AlertDialog.Builder(PlusTextActivity.this)
                     .setTitle("Сохранить изменения")
                     .setMessage("Вы уверены что хотите выйти без сохранения")
@@ -66,41 +72,46 @@ public class PlusTextActivity extends AppCompatActivity {
         }
     }
 
-    public void cancelForNotEmpty(Intent intentForGet) {
-        new AlertDialog.Builder(PlusTextActivity.this)
-                .setTitle("Сохранить данные")
-                .setMessage("Вы уверены что хотите выйти без сохранения")
-                .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        if (editTextHeadLine.getText().toString().isEmpty()) {
-                            Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
-                            dialogInterface.cancel();
-                            return;
+    public void cancelForEmpty(Intent intentForGet) {
+        if (showAlert) {
+            new AlertDialog.Builder(PlusTextActivity.this)
+                    .setTitle("Сохранить данные")
+                    .setMessage("Вы уверены что хотите выйти без сохранения")
+                    .setPositiveButton("Сохранить", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            if (editTextHeadLine.getText().toString().isEmpty()) {
+                                Toast.makeText(PlusTextActivity.this, "Введите заголовок", Toast.LENGTH_SHORT).show();
+                                dialogInterface.cancel();
+                                return;
+                            }
+                            Intent intent = new Intent();
+                            intent.putExtra("headLine", editTextHeadLine.getText().toString());
+                            intent.putExtra("text", editText.getText().toString());
+                            intent.putExtra("pos", -1);
+
+                            setResult(RESULT_OK, intent);
+
+                            finish();
                         }
-                        Intent intent = new Intent();
-                        intent.putExtra("headLine", editTextHeadLine.getText().toString());
-                        intent.putExtra("text", editText.getText().toString());
-                        intent.putExtra("pos", -1);
-
-                        setResult(RESULT_OK, intent);
-
-                        finish();
-                    }
-                })
-                .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        finish();
-                    }
-                })
-                .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        dialogInterface.cancel();
-                    }
-                })
-                .setIcon(android.R.drawable.ic_dialog_alert).show();
+                    })
+                    .setNegativeButton("Не сохранять", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            finish();
+                        }
+                    })
+                    .setNeutralButton("Отменить", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialogInterface, int i) {
+                            dialogInterface.cancel();
+                        }
+                    })
+                    .setIcon(android.R.drawable.ic_dialog_alert).show();
+        }
+        else {
+            finish();
+        }
     }
 
     @Override
@@ -111,6 +122,7 @@ public class PlusTextActivity extends AppCompatActivity {
         Intent intentForGet = getIntent();
         headLine = intentForGet.getStringExtra("headLine");
         text = intentForGet.getStringExtra("text");
+        Log.d("!", "TEXT: "+text.isEmpty());
 
         but_create = findViewById(R.id.buttonCreate);
         but_cancel = findViewById(R.id.buttonCancel);
@@ -118,6 +130,9 @@ public class PlusTextActivity extends AppCompatActivity {
         editTextHeadLine = findViewById(R.id.editTextHeadLine);
         seekBar = findViewById(R.id.seekBar);
         textViewSize = findViewById(R.id.textViewSize);
+
+        settings = getSharedPreferences("Settings", MODE_PRIVATE);
+        showAlert = settings.getBoolean("switchAlert", true);
 
         editText.setText(text);
         editTextHeadLine.setText(headLine);

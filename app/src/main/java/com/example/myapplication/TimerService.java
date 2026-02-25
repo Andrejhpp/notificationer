@@ -118,7 +118,6 @@ public class TimerService extends Service {
 
         return a;
     }
-
     public boolean checkStopServiceForResult() {
         boolean a = true;
         for (int i = 0; i < times.size(); i++) {

@@ -51,7 +51,7 @@
             <TextView
                 android:layout_width="342dp"
                 android:layout_height="wrap_content"
-                android:text="время откладывания(мин):"
+                android:text="время откладывания напоминания (мин):"
                 android:textSize="24sp" />
 
             <EditText
@@ -81,7 +81,30 @@
                 android:layout_height="42dp"
                 android:max="255"
                 android:min="0" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/AlertSwitch"
+                android:layout_width="289dp"
+                android:layout_height="wrap_content"
+                android:text="Спрашивать о сохранении при закрытии"
+                android:textSize="20sp" />
+
         </LinearLayout>
     </ScrollView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
