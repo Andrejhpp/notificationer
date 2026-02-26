@@ -73,7 +73,7 @@ public class PlusTextActivity extends AppCompatActivity {
     }
 
     public void cancelForEmpty(Intent intentForGet) {
-        if (showAlert) {
+        if (showAlert && !editText.getText().toString().isEmpty() && !editTextHeadLine.getText().toString().isEmpty()) {
             new AlertDialog.Builder(PlusTextActivity.this)
                     .setTitle("Сохранить данные")
                     .setMessage("Вы уверены что хотите выйти без сохранения")
