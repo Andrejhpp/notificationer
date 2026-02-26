@@ -1,5 +1,7 @@
 package com.example.myapplication;
 
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -11,7 +13,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class OtherActivity extends AppCompatActivity {
     ImageView but_back;
+    ImageView background;
     BottomNavigationView bottomNavigationView;
+    SharedPreferences settingsPref;
 
     @Override
     protected void onCreate (Bundle savedInstanceState) {
@@ -20,6 +24,16 @@ public class OtherActivity extends AppCompatActivity {
 
         but_back = findViewById(R.id.but_back);
         bottomNavigationView = findViewById(R.id.bottom);
+        background = findViewById(R.id.imageView);
+
+        settingsPref = getSharedPreferences("Settings", MODE_PRIVATE);
+        String uri = settingsPref.getString("URI", "");
+        if (!uri.isEmpty()) {
+            background.setImageURI(Uri.parse(uri));
+        }
+
+        int brights = settingsPref.getInt("BRIGHTS", 255);
+        background.setImageAlpha(brights);
 
         but_back.setOnClickListener(new View.OnClickListener() {
             @Override
