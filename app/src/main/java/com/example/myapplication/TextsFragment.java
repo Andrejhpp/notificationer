@@ -4,7 +4,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -13,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -27,12 +30,31 @@ import static android.content.Context.MODE_PRIVATE;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-public class TextsFragment extends Fragment {
+public class TextsFragment extends Fragment implements SwipeCallBack {
     ImageView but_plus;
     RecyclerView recyclerView;
     TextsAdapter adapter;
     ArrayList<String> headLines;
     ArrayList<String> texts;
+
+    GestureDetector gestureDetector;
+
+    @Override
+    public void onSwipeRight() {
+        ((OtherActivity) requireActivity()).switchFragment(new ListsFragment(), R.id.nav_lists);
+    }
+    @Override
+    public void onSwipeLeft() {
+        ((OtherActivity) requireActivity()).switchFragment(new ListsFragment(), R.id.nav_lists);
+    }
+    @Override
+    public void onSwipeUp() {
+        Log.d("L", "Up");
+    }
+    @Override
+    public void onSwipeDown() {
+        Log.d("L", "Down");
+    }
 
     private void saveInFile(ArrayList<String> h, ArrayList<String> t) {
         SharedPreferences preferencesH, preferencesT;
@@ -135,6 +157,26 @@ public class TextsFragment extends Fragment {
             @Override
             public void onDeleteClick(int pos) {
                 adapter.removeHeadLines(pos);
+            }
+        });
+
+        gestureDetector = new GestureDetector(requireContext(), new MyGestureListener(this));
+
+        recyclerView.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+                gestureDetector.onTouchEvent(e);
+                return false;
+            }
+
+            @Override
+            public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+
+            }
+
+            @Override
+            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+
             }
         });
 

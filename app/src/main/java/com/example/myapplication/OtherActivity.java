@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -16,6 +17,16 @@ public class OtherActivity extends AppCompatActivity {
     ImageView background;
     BottomNavigationView bottomNavigationView;
     SharedPreferences settingsPref;
+
+    public void switchFragment(Fragment fragment, int menuItemId) {
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.frameLayout, fragment)
+                .addToBackStack(null)
+                .commit();
+
+        bottomNavigationView.setSelectedItemId(menuItemId);
+    }
 
     @Override
     protected void onCreate (Bundle savedInstanceState) {
