@@ -41,7 +41,7 @@ public class TextsFragment extends Fragment implements SwipeCallBack {
 
     @Override
     public void onSwipeRight() {
-        ((OtherActivity) requireActivity()).switchFragment(new ListsFragment(), R.id.nav_lists);
+        ((OtherActivity) requireActivity()).back();
     }
     @Override
     public void onSwipeLeft() {

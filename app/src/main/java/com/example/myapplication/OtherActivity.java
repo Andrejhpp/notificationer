@@ -28,6 +28,10 @@ public class OtherActivity extends AppCompatActivity {
         bottomNavigationView.setSelectedItemId(menuItemId);
     }
 
+    public void back() {
+        finish();
+    }
+
     @Override
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
