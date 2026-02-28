@@ -31,7 +31,7 @@ public class MyGestureListener extends GestureDetector.SimpleOnGestureListener {
             }
         }
         else {
-            if (Math.abs(velocityY) > SWIPE_VELOCITY_THRESHOLD && Math.abs(dy) > SWIPE_VELOCITY_THRESHOLD) {
+            if (Math.abs(velocityY) > SWIPE_VELOCITY_THRESHOLD && Math.abs(dy) > SWIPE_THRESHOLD) {
                 if (dy > 0) {
                     callBack.onSwipeDown();
                 }

@@ -6,11 +6,14 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 
@@ -22,7 +25,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends AppCompatActivity implements SwipeCallBack {
     ImageView but_back;
     EditText timeShooze;
     SharedPreferences saveSettings;
@@ -33,6 +36,25 @@ public class SettingsActivity extends AppCompatActivity {
     ActivityResultLauncher<Intent> imagePickerLaunch;
 
     int last_time;
+
+    GestureDetector gestureDetector;
+
+    @Override
+    public void onSwipeRight() {
+        back();
+    }
+    @Override
+    public void onSwipeLeft() {
+        back();
+    }
+    @Override
+    public void onSwipeUp() {
+        Log.d("L", "Up");
+    }
+    @Override
+    public void onSwipeDown() {
+        Log.d("L", "Down");
+    }
 
     void openImagePicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -129,6 +151,15 @@ public class SettingsActivity extends AppCompatActivity {
                 openImagePicker();
             }
         });
+
+        ScrollView scrollView = findViewById(R.id.scrollView);
+
+        gestureDetector = new GestureDetector(this, new MyGestureListener(this));
+
+        scrollView.setOnTouchListener((v, event) -> {
+            gestureDetector.onTouchEvent(event);
+            return false;
+        } );
     }
 
     @Override
