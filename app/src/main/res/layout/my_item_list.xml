@@ -14,7 +14,7 @@
         <EditText
             android:id="@+id/my_text"
             android:layout_width="281dp"
-            android:layout_height="59dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:hint="текст"
