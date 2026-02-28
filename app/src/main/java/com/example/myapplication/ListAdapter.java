@@ -39,6 +39,7 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.MyHolder> {
     public void removeHeadLines(int pos) {
         this.headLines.remove(pos);
         notifyItemRemoved(pos);
+        notifyItemRangeChanged(0, headLines.size());
     }
 
     @NonNull
@@ -69,7 +70,9 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.MyHolder> {
 
             btn_delete.setOnClickListener(view -> {
                 if (listener != null && getAdapterPosition() != RecyclerView.NO_POSITION) {
-                    listener.onDeleteClick(getAdapterPosition());
+                    if (getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        listener.onDeleteClick(getAdapterPosition());
+                    }
                 }
             });
         }
@@ -88,7 +91,7 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.MyHolder> {
 
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    int pos = getAdapterPosition();
+                    int pos = getBindingAdapterPosition();
                     if (pos != RecyclerView.NO_POSITION) {
                         headLines.set(pos, s.toString());
                     }

@@ -74,13 +74,17 @@ public class TextsAdapter extends RecyclerView.Adapter<TextsAdapter.MyHolder> {
 
             text.setOnClickListener(view -> {
                 if (listener != null){
-                    listener.onRemindClick(headLines.get(getAdapterPosition()), texts.get(getAdapterPosition()), getAdapterPosition());
+                    if (getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        listener.onRemindClick(headLines.get(getAdapterPosition()), texts.get(getAdapterPosition()), getAdapterPosition());
+                    }
                 }
             });
 
             btn_delete.setOnClickListener(view -> {
                 if(listener != null){
-                    listener.onDeleteClick(getAdapterPosition());
+                    if (getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        listener.onDeleteClick(getAdapterPosition());
+                    }
                 }
             });
         }

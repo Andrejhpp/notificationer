@@ -78,14 +78,18 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.MyHolder> {
             btn_delete = itemView.findViewById(R.id.btn_delete);
 
             text.setOnClickListener(view -> {
-                if (listener != null){
-                    listener.onRemindClick(remind.get(getAdapterPosition()), times.get(getAdapterPosition()), musics.get(getAdapterPosition()), getAdapterPosition());
+                if (listener != null) {
+                    if (getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        listener.onRemindClick(remind.get(getAdapterPosition()), times.get(getAdapterPosition()), musics.get(getAdapterPosition()), getAdapterPosition());
+                    }
                 }
             });
 
             btn_delete.setOnClickListener(view -> {
-                if(listener != null){
-                    listener.onDeleteClick(getAdapterPosition());
+                if(listener != null) {
+                    if (getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        listener.onDeleteClick(getAdapterPosition());
+                    }
                 }
             });
         }
