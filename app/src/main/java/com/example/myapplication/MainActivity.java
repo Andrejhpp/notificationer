@@ -10,6 +10,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -24,6 +26,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
@@ -38,13 +41,12 @@ import com.google.android.material.chip.Chip;
 
 import org.json.JSONArray;
 import org.json.JSONException;
-import org.jspecify.annotations.NonNull;
 
 import java.io.File;
 import java.util.ArrayList;
 
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements SwipeCallBack {
     public void getArrayStringInService (Context context, ArrayList<String> stringArrayList, ArrayList<String> timesList, ArrayList<String> musics) {
         Intent serviceIntent = new Intent(context, TimerService.class);
         serviceIntent.setAction("SET_LIST");
@@ -131,6 +133,26 @@ public class MainActivity extends AppCompatActivity {
     }
 
     ActivityResultLauncher<Intent> settingsLauncher;
+
+    GestureDetector gestureDetector;
+
+    @Override
+    public void onSwipeRight() {
+        startActivity(otherActivity);
+    }
+    @Override
+    public void onSwipeLeft() {
+        Intent settingsActivity = new Intent(MainActivity.this, SettingsActivity.class);
+        settingsLauncher.launch(settingsActivity);
+    }
+    @Override
+    public void onSwipeUp() {
+        Log.d("L", "Up");
+    }
+    @Override
+    public void onSwipeDown() {
+        Log.d("L", "Down");
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -489,8 +511,29 @@ public class MainActivity extends AppCompatActivity {
                 settingsLauncher.launch(settingsActivity);
             }
         });
+
+        gestureDetector = new GestureDetector(this, new MyGestureListener(this));
+
+        recyclerView.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+                gestureDetector.onTouchEvent(e);
+                return false;
+            }
+
+            @Override
+            public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+
+            }
+
+            @Override
+            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+
+            }
+        });
     }
-    
+
+
     @Override
     public void onStop() {
         super.onStop();
