@@ -52,6 +52,7 @@
             <TextView
                 android:layout_width="342dp"
                 android:layout_height="wrap_content"
+                android:layout_margin="16dp"
                 android:text="время откладывания напоминания (мин):"
                 android:textSize="24sp" />
 
@@ -59,6 +60,7 @@
                 android:id="@+id/timeShooze"
                 android:layout_width="84dp"
                 android:layout_height="75dp"
+                android:layout_margin="16dp"
                 android:hint="минуты"
                 android:inputType="number"
                 android:textSize="20sp" />
@@ -78,8 +80,9 @@
                 android:text="Убрать фон" />
 
             <TextView
-                android:layout_width="342dp"
+                android:layout_width="275dp"
                 android:layout_height="wrap_content"
+                android:layout_margin="16dp"
                 android:text="Прозрачность фона: "
                 android:textSize="24sp" />
 
@@ -87,6 +90,7 @@
                 android:id="@+id/brightSeekBar"
                 android:layout_width="303dp"
                 android:layout_height="42dp"
+                android:layout_margin="16dp"
                 android:max="255"
                 android:min="0" />
 
@@ -94,6 +98,7 @@
                 android:id="@+id/AlertSwitch"
                 android:layout_width="289dp"
                 android:layout_height="wrap_content"
+                android:layout_margin="16dp"
                 android:text="Спрашивать о сохранении при закрытии"
                 android:textSize="20sp" />
 
