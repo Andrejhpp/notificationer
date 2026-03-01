@@ -195,7 +195,7 @@ public class PlusTextActivity extends AppCompatActivity {
                 }
             });
 
-            but_create.setText("Save");
+            but_create.setText("Сохранить");
             but_create.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -236,7 +236,7 @@ public class PlusTextActivity extends AppCompatActivity {
                 }
             });
 
-            but_create.setText("Create");
+            but_create.setText("Создать");
             but_create.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {

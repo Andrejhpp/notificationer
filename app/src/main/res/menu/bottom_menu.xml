@@ -3,10 +3,10 @@
     <item
         android:id="@+id/nav_texts"
         android:icon="@android:drawable/ic_menu_more"
-        android:title="Texts"/>
+        android:title="Тексты"/>
 
     <item
         android:id="@+id/nav_lists"
         android:icon="@android:drawable/ic_menu_camera"
-        android:title="Lists"/>
+        android:title="Списки"/>
 </menu>

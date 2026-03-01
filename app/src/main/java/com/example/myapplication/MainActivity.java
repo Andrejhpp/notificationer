@@ -272,7 +272,7 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                     editTextHour.setText(nums[0].toString());
                     editTextMinute.setText(nums[1].toString());
                 }
-
+                Log.d("M", "music: "+music);
                 if (!music.equals("false")) {
                     LocalUriMusic = music;
                     String[] v = LocalUriMusic.split("<");
@@ -289,7 +289,7 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                     textMusic.setText("Без музыки");
                 }
 
-                create_but.setText("save");
+                create_but.setText("Сохранить");
                 create_but.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -355,6 +355,7 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                         Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
                         if (!music.equals("false")) {
                             String[] values = LocalUriMusic.split("<");
+                            Log.d("A", LocalUriMusic);
                             intent.putExtra("pos", Integer.parseInt(values[1]));
                         }
                         else {
@@ -398,11 +399,12 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                 setContentView(otherLayout);
 
                 posUri = 0;
+                valueUri = "None";
                 LocalUriMusic = valueUri + "<" + posUri;
 
                 textMusic.setText("Без музыки");
 
-                create_but.setText("Create");
+                create_but.setText("Создать");
                 create_but.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -446,9 +448,10 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                                     }
                                     str += editTextMinute.getText().toString();
                                 }
+
                                 String resultMusic = "false";
                                 if (!valueUri.equals("None")){
-                                    resultMusic = valueUri;
+                                    resultMusic = LocalUriMusic;
                                 }
 
                                 adapter.addRemind(editText.getText().toString(), str, resultMusic);
