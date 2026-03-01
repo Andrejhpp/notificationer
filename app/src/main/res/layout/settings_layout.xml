@@ -70,10 +70,17 @@
                 android:layout_margin="16dp"
                 android:text="Выбрать файл для фона" />
 
+            <Button
+                android:id="@+id/but_del_file"
+                android:layout_width="227dp"
+                android:layout_height="match_parent"
+                android:layout_margin="16dp"
+                android:text="Убрать фон" />
+
             <TextView
                 android:layout_width="342dp"
                 android:layout_height="wrap_content"
-                android:text="яркость фона: "
+                android:text="Прозрачность фона: "
                 android:textSize="24sp" />
 
             <SeekBar

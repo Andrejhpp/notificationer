@@ -29,7 +29,7 @@ public class SettingsActivity extends AppCompatActivity implements SwipeCallBack
     ImageView but_back;
     EditText timeShooze;
     SharedPreferences saveSettings;
-    Button but_file;
+    Button but_file, but_del_file;
     SeekBar seekBar;
     SwitchCompat switchAlert;
 
@@ -131,7 +131,6 @@ public class SettingsActivity extends AppCompatActivity implements SwipeCallBack
                     getContentResolver().takePersistableUriPermission(imageUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
                     saveSettings.edit().putString("URI", imageUri.toString()).apply();
-                    saveSettings.edit().putInt("BRIGHTS", seekBar.getProgress()).apply();
 
                     Intent activityIntent = new Intent(this, MainActivity.class);
                     activityIntent.putExtra("URI", imageUri.toString());
@@ -144,11 +143,26 @@ public class SettingsActivity extends AppCompatActivity implements SwipeCallBack
         });
 
         but_file = findViewById(R.id.but_file);
-
         but_file.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 openImagePicker();
+            }
+        });
+
+        but_del_file = findViewById(R.id.but_del_file);
+        but_del_file.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                saveSettings.edit().putString("URI", "").apply();
+
+                Intent activityIntent = new Intent(SettingsActivity.this, MainActivity.class);
+                activityIntent.putExtra("URI", "");
+
+                setResult(RESULT_OK, activityIntent);
+
+                finish();
+
             }
         });
 
