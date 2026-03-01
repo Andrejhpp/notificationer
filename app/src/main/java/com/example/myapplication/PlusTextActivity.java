@@ -1,6 +1,8 @@
 package com.example.myapplication;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -12,6 +14,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -27,6 +30,8 @@ public class PlusTextActivity extends AppCompatActivity {
     TextView textViewSize;
 
     SharedPreferences settings;
+
+    ImageView but_clear, but_copy;
 
     boolean showAlert = true;
 
@@ -152,6 +157,26 @@ public class PlusTextActivity extends AppCompatActivity {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
 
+            }
+        });
+
+        but_clear = findViewById(R.id.but_clear);
+        but_clear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                editText.setText("");
+            }
+        });
+
+        but_copy = findViewById(R.id.but_copy);
+        but_copy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData clip = ClipData.newPlainText("label", editText.getText().toString());
+                clipboard.setPrimaryClip(clip);
+
+                Toast.makeText(PlusTextActivity.this, "Скопировано", Toast.LENGTH_SHORT).show();
             }
         });
 
