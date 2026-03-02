@@ -2,11 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_texts"
-        android:icon="@android:drawable/ic_menu_more"
+        android:icon="@drawable/ic_texts"
         android:title="Тексты"/>
 
     <item
         android:id="@+id/nav_lists"
-        android:icon="@android:drawable/ic_menu_camera"
+        android:icon="@drawable/ic_lists"
         android:title="Списки"/>
 </menu>
