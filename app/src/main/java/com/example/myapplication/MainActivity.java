@@ -1,12 +1,15 @@
 package com.example.myapplication;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
@@ -162,6 +165,17 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+
+                requestPermissions(
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        1001
+                );
+            }
+        }
 
         ll = findViewById(R.id.main);
         recyclerView = findViewById(R.id.recycler);
@@ -575,5 +589,23 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
 
         saveRemind(adapter.remind, adapter.times, adapter.musics);
         prefsS.edit().putBoolean("ServiceFlag", flag).apply();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == 1001) {
+            if (grantResults.length > 0 &&
+                    grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+
+                Toast.makeText(this, "Разрешение получено", Toast.LENGTH_SHORT).show();
+
+            } else {
+                Toast.makeText(this, "Разрешение отклонено", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 }
