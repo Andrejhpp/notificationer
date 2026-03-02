@@ -22,7 +22,6 @@ public class OtherActivity extends AppCompatActivity {
         getSupportFragmentManager()
                 .beginTransaction()
                 .replace(R.id.frameLayout, fragment)
-                .addToBackStack(null)
                 .commit();
 
         bottomNavigationView.setSelectedItemId(menuItemId);
