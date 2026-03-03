@@ -42,6 +42,8 @@ public class TimerService extends Service {
     String channelId = "my_channel_id";
     String channelIdB = "channelIdB";
 
+    PendingIntent fullScreenRendingIntent;
+
     int id = 2, id_music = -1;
     int shoozeTime = 10;
     boolean ActivityFlag = true;
@@ -82,12 +84,14 @@ public class TimerService extends Service {
         NotificationManagerCompat.from(TimerService.this).cancel(id-1);
         Log.d("D", "id cancel: " + (id - 1));
 
-        mediaPlayer.stop();
-        try {
-            mediaPlayer.prepare();
-            mediaPlayer.seekTo(0);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            mediaPlayer.stop();
+            try {
+                mediaPlayer.prepare();
+                mediaPlayer.seekTo(0);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
     }
     public void restartActivity () {
@@ -145,6 +149,7 @@ public class TimerService extends Service {
         int importance = NotificationManager.IMPORTANCE_HIGH;
         NotificationChannel channel = new NotificationChannel(channelId, channelName, importance);
         channel.setDescription(channelDescription);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 
         Intent intent = new Intent(this, TimerService.class);
         intent.setAction("STOP_MUSIC");
@@ -158,6 +163,10 @@ public class TimerService extends Service {
         Intent shoozeIntent = new Intent(this, TimerService.class);
         shoozeIntent.setAction("SHOOZE_MUSIC");
         shoozePendingInten = PendingIntent.getService(this, 3, shoozeIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        Intent intent1 = new Intent(this, remindActivity.class);
+
+        fullScreenRendingIntent = PendingIntent.getActivity(this, 1, intent1, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         notificationManager.createNotificationChannel(channel);
@@ -211,9 +220,8 @@ public class TimerService extends Service {
             checkStopService();
         }
         if (intent != null && "STOP_MUSIC".equals(intent.getAction())) {
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                stopPlay();
-            }
+            Log.d("AD", "STOP");
+            stopPlay();
 
             if (id_music != -1 && !(id_music > times.size())){
                 times.set(id_music, "0");
@@ -223,6 +231,7 @@ public class TimerService extends Service {
             boolean a = checkStopServiceForResult();
 
             saveRemind(reminds, times, musics, !a);
+
             id_music = -1;
 
             if (intent.getBooleanExtra("startActivity", false)) {
@@ -240,6 +249,7 @@ public class TimerService extends Service {
                     MyStartActivity(intentA);
                 }
             }
+            Log.d("A", "a: "+a);
             if (a) {
                 isRunning = false;
                 stopSelf();
@@ -293,13 +303,14 @@ public class TimerService extends Service {
                 @Override
                 public void run() {
                     while (isRunning) {
+                        Log.d("A", "ID: "+id);
                         String curr_time = df.format(Calendar.getInstance().getTime());
 
                         for (int i = 0; i < reminds.size(); i++) {
                             if (times.get(i).equals(curr_time)) {
 
                                 NotificationCompat.Builder builder = new NotificationCompat.Builder(TimerService.this, channelId)
-                                        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Напоминание").setContentIntent(pendingIntent).setAutoCancel(true);
+                                        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Напоминание").setContentIntent(pendingIntent).setAutoCancel(false);
 
                                 builder.setContentText(reminds.get(i));
 
@@ -307,7 +318,7 @@ public class TimerService extends Service {
                                     if (!musics.get(i).equals("false")) {
                                         builder.addAction(android.R.drawable.ic_media_pause, "Выключить", stopPendingIntent);
                                         builder.addAction(android.R.drawable.ic_media_previous, "Отложить", shoozePendingInten);
-                                        builder.setOngoing(true);
+                                        builder.setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(fullScreenRendingIntent, true).setPriority(NotificationCompat.PRIORITY_HIGH);
 
                                         String[] values = musics.get(i).split("<");
                                         Log.d("D", "value: " + values[0]);
@@ -333,8 +344,6 @@ public class TimerService extends Service {
                                     Log.d("i", "id: " + id);
                                     id_music = i;
                                     id += 1;
-
-                                    Log.d("as", "Stop: "+checkStopService());
                                 }
                             }
                         }

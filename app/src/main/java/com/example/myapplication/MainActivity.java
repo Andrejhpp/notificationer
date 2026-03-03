@@ -112,6 +112,18 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
 
     TextView textMusic;
 
+    public boolean checkStopServiceForResult() {
+        boolean a = true;
+        for (int i = 0; i < timesList.size(); i++) {
+            if (!timesList.get(i).equals("0")) {
+                a = false;
+                break;
+            }
+        }
+
+        return a;
+    }
+
     String getFileName(Context context, Uri uri) {
         String result = null;
 
@@ -222,9 +234,11 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
             } catch (JSONException e) {
                 e.printStackTrace();
             }
-
-            getArrayStringInService(this, remindList, timesList, musicsList);
-            getFlagInService(this, true);
+            Log.d("a", "stop sr: "+!checkStopServiceForResult());
+            if (!checkStopServiceForResult()) {
+                getArrayStringInService(this, remindList, timesList, musicsList);
+                getFlagInService(this, true);
+            }
         }
 
         imageView = findViewById(R.id.imageViewBackground);
@@ -290,7 +304,8 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
                 if (!music.equals("false")) {
                     LocalUriMusic = music;
                     String[] v = LocalUriMusic.split("<");
-                    File f = new File("" + v[0]);
+                    valueUri = v[0];
+                    File f = new File(v[0]);
                     if (f.getName().equals("None")) {
                         textMusic.setText("Без музыки");
                     } else if (f.getName().equals("2131755008")) {
@@ -336,7 +351,7 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
 
                             String resultMusic = "false";
                             if (!valueUri.equals("None")){
-                                resultMusic = valueUri;
+                                resultMusic = LocalUriMusic;
                             }
 
                             adapter.times.set(pos, str);
@@ -559,7 +574,9 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         prefsS.edit().putBoolean("ServiceFlag", flag).apply();
         Log.d("f", "FLAGSTOP"+flag);
         if (flag) {
-            getFlagInService(this, false);
+            if (!checkStopServiceForResult()) {
+                getFlagInService(this, false);
+            }
         }
     }
 
@@ -570,7 +587,9 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         prefsS.edit().putBoolean("ServiceFlag", flag).apply();
 
         if (flag) {
-            getFlagInService(this, false);
+            if (!checkStopServiceForResult()) {
+                getFlagInService(this, false);
+            }
         }
     }
 
@@ -578,8 +597,11 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
     public void onResume() {
         super.onResume();
         Log.d("FLAg", "Rflag:"+flag);
+
         if (flag) {
-            getFlagInService(this, true);
+            if (!checkStopServiceForResult()) {
+                getFlagInService(this, true);
+            }
         }
     }
 
