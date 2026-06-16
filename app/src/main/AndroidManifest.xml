@@ -32,7 +32,7 @@
         </activity>
         <activity android:name=".OtherActivity"/>
         <activity android:name=".PlusTextActivity"
-            android:windowSoftInputMode="stateAlwaysVisible"/>
+            android:windowSoftInputMode="stateHidden|adjustNothing|stateAlwaysHidden"/>
         <activity android:name=".PlusListActivity"
             android:windowSoftInputMode="stateAlwaysVisible|adjustPan"/>
         <activity android:name=".AlertDialogActivity"/>
