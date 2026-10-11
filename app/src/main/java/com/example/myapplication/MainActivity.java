@@ -27,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -89,15 +90,12 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         preferencesM.edit().putString("musics", jsonArrayM.toString()).apply();
     }
     ImageView but_plus, but_settings;
-    ConstraintLayout ll;
     MyAdapter adapter;
     ArrayList<String> remindList = new ArrayList<>();
     ArrayList<String> timesList = new ArrayList<>();
     ArrayList<String> musicsList = new ArrayList<>();
     RecyclerView recyclerView;
-    Button cancel_but, create_but, dop_but, choice_music;
-    EditText editText, editTextHour, editTextMinute;
-    //Chip chip_music;
+    Button dop_but;
     SharedPreferences prefsR, prefsT, prefsS, prefsM, saveSettings;
     boolean flag = false;
 
@@ -105,12 +103,6 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
 
     ImageView imageView;
     int brights;
-
-    String valueUri;
-    int posUri = 0;
-    String LocalUriMusic;
-
-    TextView textMusic;
 
     public boolean checkStopServiceForResult() {
         boolean a = true;
@@ -122,29 +114,6 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         }
 
         return a;
-    }
-
-    String getFileName(Context context, Uri uri) {
-        String result = null;
-
-        if ("content".equals(uri.getScheme())) {
-
-            try (Cursor cursor = context.getContentResolver().query(uri, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-
-                    if (idx != -1) {
-                        result = cursor.getString(idx);
-                    }
-                }
-            }
-        }
-
-        if (result == null) {
-            result = uri.getLastPathSegment();
-        }
-
-        return result;
     }
 
     ActivityResultLauncher<Intent> settingsLauncher;
@@ -169,6 +138,9 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         Log.d("L", "Down");
     }
 
+    public int MODE_CREATE_REMIND = 0;
+    public int MODE_RECHANGE_REMIND = 1;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -189,7 +161,6 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
             }
         }
 
-        ll = findViewById(R.id.main);
         recyclerView = findViewById(R.id.recycler);
 
         adapter = new MyAdapter();
@@ -258,111 +229,46 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
         but_plus = findViewById(R.id.but_plus);
         dop_but = findViewById(R.id.dop_but);
 
-        View otherLayout = getLayoutInflater().inflate(R.layout.plus_layout, null);
-        cancel_but = otherLayout.findViewById(R.id.cancel_button);
-        create_but = otherLayout.findViewById(R.id.create_button);
-        editText = otherLayout.findViewById(R.id.editText);
-        editTextHour = otherLayout.findViewById(R.id.editTextHour);
-        editTextMinute = otherLayout.findViewById(R.id.editTextMinute);
-        choice_music = otherLayout.findViewById(R.id.choice_music);
-        textMusic = otherLayout.findViewById(R.id.textMusic);
-
-        valueUri = "None";
-        LocalUriMusic = valueUri + "<" + posUri;
-
-        ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        ActivityResultLauncher<Intent> launcherRemind = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
                 Intent data = result.getData();
                 if (data != null) {
-                    valueUri = data.getStringExtra("result");
+                    int mode = data.getIntExtra("mode", 0);
 
-                    File f = new File("" + valueUri);
-                    if (f.getName().equals("None")) {
-                        textMusic.setText("Без музыки");
-                    } else if (f.getName().equals("2131755008")) {
-                        textMusic.setText("Default");
-                    } else {
-                        textMusic.setText(getFileName(this, Uri.parse(valueUri)));
-                    }
+                    if (mode == MODE_CREATE_REMIND) {
+                        String name = data.getStringExtra("name");
 
-                    posUri = data.getIntExtra("pos", 0);
-                    LocalUriMusic = valueUri + "<" + posUri;
-                }
-            }
-        });
+                        boolean withNotify = data.getBooleanExtra("withNotify", false);
+                        if (!withNotify) {
+                            adapter.addRemind(name, "0", "false");
 
-        adapter.setOnItemClickListener(new MyAdapter.OnItemClickListener() {
-            @Override
-            public void onRemindClick(String remind, String time, String music, int pos) {
-                setContentView(otherLayout); editText.setText(remind);
-                if (!time.equals("0")) {
-                    String[] nums = time.split(":");
-                    editTextHour.setText(nums[0].toString());
-                    editTextMinute.setText(nums[1].toString());
-                }
-                Log.d("M", "music: "+music);
-                if (!music.equals("false")) {
-                    LocalUriMusic = music;
-                    String[] v = LocalUriMusic.split("<");
-                    valueUri = v[0];
-                    File f = new File(v[0]);
-                    if (f.getName().equals("None")) {
-                        textMusic.setText("Без музыки");
-                    } else if (f.getName().equals("2131755008")) {
-                        textMusic.setText("Default");
-                    } else {
-                        textMusic.setText(getFileName(MainActivity.this, Uri.parse(v[0])));
-                    }
-                }
-                else {
-                    textMusic.setText("Без музыки");
-                }
-
-                create_but.setText("Сохранить");
-                create_but.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        adapter.remind.set(pos, editText.getText().toString());
-                        if (!(editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty())) {
-                            if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
-                                Toast.makeText(MainActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            String str = "";
-                            if (editTextHour.getText().toString().length() == 1) {
-                                str += '0';
-                            }
-                            str += editTextHour.getText().toString();
-                            str += ':';
-                            if (editTextMinute.getText().toString().isEmpty()) {
-                                str += '0';
-                                str += '0';
-                            }
-                            else {
-                                if (Integer.parseInt(editTextMinute.getText().toString()) >= 60 || Integer.parseInt(editTextMinute.getText().toString()) < 0) {
-                                    Toast.makeText(MainActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
-                                if (editTextMinute.getText().toString().length() == 1) {
-                                    str += '0';
-                                }
-                                str += editTextMinute.getText().toString();
+                            if (flag) {
+                                getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                             }
 
-                            String resultMusic = "false";
-                            if (!valueUri.equals("None")){
-                                resultMusic = LocalUriMusic;
-                            }
+                            Toast.makeText(MainActivity.this, "Без уведомления", Toast.LENGTH_SHORT).show();
+                        }
+                        else {
+                            String time = data.getStringExtra("time");
+                            String music = data.getStringExtra("music");
 
-                            adapter.times.set(pos, str);
-                            adapter.musics.set(pos, resultMusic);
+                            adapter.addRemind(name, time, music);
+
                             getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
                             getFlagInService(MainActivity.this, true);
                             flag = true;
 
-                            Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(pos), Toast.LENGTH_SHORT).show();
+                            Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(adapter.times.size() - 1), Toast.LENGTH_SHORT).show();
                         }
-                        else {
+                    }
+                    else if (mode == MODE_RECHANGE_REMIND) {
+                        String name = data.getStringExtra("name");
+                        int pos = data.getIntExtra("pos", 0);
+
+                        adapter.remind.set(pos, name);
+
+                        boolean withNotify = data.getBooleanExtra("withNotify", false);
+                        if (!withNotify) {
                             adapter.times.set(pos, "0");
                             if (flag) {
                                 getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
@@ -370,29 +276,36 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
 
                             Toast.makeText(MainActivity.this, "Без уведомления", Toast.LENGTH_SHORT).show();
                         }
-                        adapter.setReminds(adapter.remind, adapter.times, adapter.musics);
-                        editText.setText("");
-                        editTextHour.setText("");
-                        editTextMinute.setText("");
-                        setContentView(ll);
-                    }
-                });
-
-                choice_music.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
-                        if (!music.equals("false")) {
-                            String[] values = LocalUriMusic.split("<");
-                            Log.d("A", LocalUriMusic);
-                            intent.putExtra("pos", Integer.parseInt(values[1]));
-                        }
                         else {
-                            intent.putExtra("pos", 0);
+                            String time = data.getStringExtra("time");
+                            String music = data.getStringExtra("music");
+
+                            adapter.times.set(pos, time);
+                            adapter.musics.set(pos, music);
+                            getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
+                            getFlagInService(MainActivity.this, true);
+                            flag = true;
+
+                            Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(pos), Toast.LENGTH_SHORT).show();
                         }
-                        launcher.launch(intent);
+
+                        adapter.notifyDataSetChanged();
                     }
-                });
+                }
+            }
+        });
+
+        adapter.setOnItemClickListener(new MyAdapter.OnItemClickListener() {
+            @Override
+            public void onRemindClick(String remind, String time, String music, int pos) {
+                Intent intent = new Intent(MainActivity.this, NewRemindActivity.class);
+                intent.putExtra("mode", MODE_RECHANGE_REMIND);
+                intent.putExtra("pos", pos);
+                intent.putExtra("remind", remind);
+                intent.putExtra("time", time);
+                intent.putExtra("music", music);
+
+                launcherRemind.launch(intent);
             }
             @Override
             public void onDeleteClick(int pos) {
@@ -412,101 +325,13 @@ public class MainActivity extends AppCompatActivity implements SwipeCallBack {
             }
         });
 
-        cancel_but.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                editText.setText("");
-                editTextHour.setText("");
-                editTextMinute.setText("");
-                setContentView(ll);
-            }
-        });
-
         but_plus.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                setContentView(otherLayout);
+                Intent intent = new Intent(MainActivity.this, NewRemindActivity.class);
+                intent.putExtra("mode", MODE_CREATE_REMIND);
 
-                posUri = 0;
-                valueUri = "None";
-                LocalUriMusic = valueUri + "<" + posUri;
-
-                textMusic.setText("Без музыки");
-
-                create_but.setText("Создать");
-                create_but.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        if (editText.getText().toString().isEmpty()) {
-                            Toast.makeText(MainActivity.this, "Введите текст", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-
-                        if (editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty()) {
-                            adapter.addRemind(editText.getText().toString(), "0", "false");
-
-                            if (flag) {
-                                getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
-                            }
-
-                            Toast.makeText(MainActivity.this, "Без уведомления", Toast.LENGTH_SHORT).show();
-                        }
-                        else {
-                            if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
-                                Toast.makeText(MainActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            else {
-                                String str = "";
-                                if (editTextHour.getText().toString().length() == 1) {
-                                    str += '0';
-                                }
-                                str += editTextHour.getText().toString();
-                                str += ':';
-
-                                if (editTextMinute.getText().toString().isEmpty()) {
-                                    str += "00";
-                                }
-                                else {
-                                    if (Integer.parseInt(editTextMinute.getText().toString()) >= 60 || Integer.parseInt(editTextMinute.getText().toString()) < 0) {
-                                        Toast.makeText(MainActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
-                                        return;
-                                    }
-                                    if (editTextMinute.getText().toString().length() == 1) {
-                                        str += '0';
-                                    }
-                                    str += editTextMinute.getText().toString();
-                                }
-
-                                String resultMusic = "false";
-                                if (!valueUri.equals("None")){
-                                    resultMusic = LocalUriMusic;
-                                }
-
-                                adapter.addRemind(editText.getText().toString(), str, resultMusic);
-
-                                getArrayStringInService(MainActivity.this, adapter.remind, adapter.times, adapter.musics);
-                                getFlagInService(MainActivity.this, true);
-                                flag = true;
-
-                                Toast.makeText(MainActivity.this, "Напоминание на " + adapter.times.get(adapter.times.size() - 1), Toast.LENGTH_SHORT).show();
-                            }
-                        }
-                        editText.setText("");
-                        editTextHour.setText("");
-                        editTextMinute.setText("");
-                        setContentView(ll);
-                    }
-                });
-
-                choice_music.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent intent = new Intent(MainActivity.this, ChoiceMusicActivity.class);
-                        intent.putExtra("pos", posUri);
-                        launcher.launch(intent);
-                    }
-                });
+                launcherRemind.launch(intent);
             }
         });
 

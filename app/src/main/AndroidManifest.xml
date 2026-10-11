@@ -39,12 +39,12 @@
         <activity android:name=".SettingsActivity"
             android:windowSoftInputMode="stateHidden|adjustNothing"/>
         <activity android:name=".ChoiceMusicActivity"/>
-
         <activity android:name=".remindActivity"
             android:showOnLockScreen="true"
             android:turnScreenOn="true"
             android:exported="false"
             android:launchMode="singleTop"/>
+        <activity android:name=".NewRemindActivity"/>
 
         <service android:name=".TimerService"
             android:enabled="true"
