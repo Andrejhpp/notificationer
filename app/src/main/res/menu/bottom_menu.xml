@@ -6,6 +6,11 @@
         android:title="Тексты"/>
 
     <item
+        android:id="@+id/nav_reminds"
+        android:icon="@drawable/ic_reminds"
+        android:title="Напоминания" />
+
+    <item
         android:id="@+id/nav_lists"
         android:icon="@drawable/ic_lists"
         android:title="Списки"/>
