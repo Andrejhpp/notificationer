@@ -40,7 +40,9 @@ public class TextsFragment extends Fragment implements SwipeCallBack {
     GestureDetector gestureDetector;
 
     @Override
-    public void onSwipeRight() {}
+    public void onSwipeRight() {
+        ((MainActivity) requireContext()).switchFragment(new ListsFragment(), R.id.nav_lists);
+    }
     @Override
     public void onSwipeLeft() {
         ((MainActivity) requireActivity()).switchFragment(new RemindsFragment(), R.id.nav_reminds);
