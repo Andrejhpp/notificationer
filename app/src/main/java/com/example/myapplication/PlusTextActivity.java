@@ -178,7 +178,21 @@ public class PlusTextActivity extends AppCompatActivity {
         but_clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                editText.setText("");
+                new AlertDialog.Builder(PlusTextActivity.this)
+                        .setTitle("Отчистить?")
+                        .setPositiveButton("Да", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialogInterface, int i) {
+                                editText.setText("");
+                            }
+                        })
+                        .setNegativeButton("Нет", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialogInterface, int i) {
+
+                            }
+                        })
+                        .setIcon(android.R.drawable.ic_dialog_alert).show();
             }
         });
 
