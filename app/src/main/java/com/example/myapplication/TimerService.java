@@ -1,374 +1,465 @@
 package com.example.myapplication;
 
-import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
-import android.os.PowerManager;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-
-import org.json.JSONArray;
 
 import java.io.IOException;
-import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.time.format.DateTimeParseException;
 import java.util.Calendar;
+import java.util.ArrayList;
+import java.util.Locale;
 
 public class TimerService extends Service {
-    ArrayList<String> reminds = new ArrayList<>();
-    ArrayList<String> times = new ArrayList<>();
-    ArrayList<String> musics = new ArrayList<>();
+    private static final String TAG = "TimerService";
 
-    DateFormat df;
+    // SET_LIST is now only a command to start/refresh the service.
+    // Reminder arrays are no longer transferred through Intent extras.
+    private static final String ACTION_SET_LIST = "SET_LIST";
+    private static final String ACTION_STOP_MUSIC = "STOP_MUSIC";
+    private static final String ACTION_SNOOZE_MUSIC = "SHOOZE_MUSIC";
+    private static final String ACTION_ALL_CLEAR = "ALL_CLEAR_REMIND";
+    private static final String ACTION_SET_SNOOZE_TIME = "SET_SHOOZE_TIME";
 
-    NotificationManager notificationManager;
-    PendingIntent stopPendingIntent, pendingIntent, shoozePendingInten;
-    String channelId = "my_channel_id";
-    String channelIdB = "channelIdB";
+    private static final String CHANNEL_ALARM = "my_channel_id";
+    private static final String CHANNEL_SERVICE = "my_channel_id2";
+    private static final int FOREGROUND_NOTIFICATION_ID = 1;
+    private static final int REMINDER_NOTIFICATION_BASE_ID = 100;
+    private static final long CHECK_INTERVAL_MS = 1000L;
 
-    PendingIntent fullScreenRendingIntent;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
-    int id = 2, id_music = -1;
-    int shoozeTime = 10;
-    boolean ActivityFlag = true;
+    private remindsManager manager;
+    private NotificationManager notificationManager;
+    private MediaPlayer mediaPlayer;
 
-    MediaPlayer mediaPlayer;
+    private int snoozeTime = 10;
+    private int activeReminderIndex = -1;
+    private int activeNotificationId = -1;
+    private boolean destroyed = false;
 
-    Thread thread;
-    boolean isRunning = true;
+    private final Runnable reminderChecker = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed) {
+                return;
+            }
 
-    public void saveRemind(ArrayList<String> remind, ArrayList<String> times, ArrayList<String> musics, boolean flag) {
-        SharedPreferences preferencesR, preferencesT, preferencesM, prefsS;
-        preferencesR = getSharedPreferences("SaveRemind", MODE_PRIVATE);
-        preferencesT = getSharedPreferences("SaveTimes", MODE_PRIVATE);
-        preferencesM = getSharedPreferences("SaveMusics", MODE_PRIVATE);
-        prefsS = getSharedPreferences("SaveService", MODE_PRIVATE);
-
-        JSONArray jsonArray = new JSONArray();
-        for (String rem : remind) {
-            jsonArray.put(rem);
-        }
-        preferencesR.edit().putString("remind", jsonArray.toString()).commit();
-
-        JSONArray jsonArrayT = new JSONArray();
-        for (String rem : times) {
-            jsonArrayT.put(rem);
-        }
-        preferencesT.edit().putString("times", jsonArrayT.toString()).commit();
-
-        JSONArray jsonArrayM = new JSONArray();
-        for (String rem : musics) {
-            jsonArrayM.put(rem);
-        }
-        preferencesM.edit().putString("musics", jsonArrayM.toString()).commit();
-
-        prefsS.edit().putBoolean("ServiceFlag", flag).commit();
-    }
-    public void stopPlay() {
-        NotificationManagerCompat.from(TimerService.this).cancel(id-1);
-        Log.d("D", "id cancel: " + (id - 1));
-
-        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-            mediaPlayer.stop();
-            try {
-                mediaPlayer.prepare();
-                mediaPlayer.seekTo(0);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            checkReminders();
+            if (!destroyed) {
+                handler.postDelayed(this, CHECK_INTERVAL_MS);
             }
         }
-    }
-    public void restartActivity () {
-        Intent intentA = new Intent(this, MainActivity.class);
-        intentA.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        intentA.putExtra("flag", true);
-        intentA.putExtra("reminds", reminds);
-        intentA.putExtra("times", times);
-        intentA.putExtra("musics", musics);
-        startActivity(intentA);
-    }
-    public void MyStartActivity (Intent intent) {
-        startActivity(intent);
-    }
-    public boolean checkStopService () {
-        boolean a = true;
-        for (int i = 0; i < times.size(); i++) {
-            if (!times.get(i).equals("0")) {
-                a = false;
-                break;
-            }
-        }
-
-        if (a) {
-            isRunning = false;
-            stopSelf();
-        }
-
-        return a;
-    }
-    public boolean checkStopServiceForResult() {
-        boolean a = true;
-        for (int i = 0; i < times.size(); i++) {
-            if (!times.get(i).equals("0")) {
-                a = false;
-                break;
-            }
-        }
-
-        if (a) {
-            isRunning = false;
-        }
-
-        return a;
-    }
+    };
 
     @Override
     public void onCreate() {
         super.onCreate();
-        df = new SimpleDateFormat("HH:mm");
-        String channelId2 = "my_channel_id2";
-        String channelName = "My Notifications"; // имя канала (для пользователя)
-        String channelDescription = "Channel for app notifications"; // описание
 
-        int importance = NotificationManager.IMPORTANCE_HIGH;
-        NotificationChannel channel = new NotificationChannel(channelId, channelName, importance);
-        channel.setDescription(channelDescription);
-        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-
-        Intent intent = new Intent(this, TimerService.class);
-        intent.setAction("STOP_MUSIC");
-        intent.putExtra("startActivity", true);
-        pendingIntent = PendingIntent.getService(this, 1, intent, PendingIntent.FLAG_IMMUTABLE);
-
-        Intent stopIntent = new Intent(this, TimerService.class);
-        stopIntent.setAction("STOP_MUSIC");
-        stopPendingIntent = PendingIntent.getService(this, 2, stopIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-
-        Intent shoozeIntent = new Intent(this, TimerService.class);
-        shoozeIntent.setAction("SHOOZE_MUSIC");
-        shoozePendingInten = PendingIntent.getService(this, 3, shoozeIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-
-        Intent intent1 = new Intent(this, remindActivity.class);
-
-        fullScreenRendingIntent = PendingIntent.getActivity(this, 1, intent1, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-
+        manager = remindsManager.getInstance(getApplicationContext());
         notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        notificationManager.createNotificationChannel(channel);
+        createNotificationChannels();
+        createForegroundNotification();
 
-        NotificationChannel channel2 = new NotificationChannel(channelId2, channelName, NotificationManager.IMPORTANCE_DEFAULT);
-        channel2.setDescription(channelDescription);
-        notificationManager.createNotificationChannel(channel2);
+        SharedPreferences settings = getSharedPreferences("Settings", MODE_PRIVATE);
+        snoozeTime = Math.max(1, settings.getInt("timeShooze", 10));
 
-        Intent allClearRemind = new Intent(this, AlertDialogActivity.class);
-        allClearRemind.setAction("ALL_CLEAR_REMIND");
-        PendingIntent allClearRemindPend = PendingIntent.getActivity(this, 4, allClearRemind, PendingIntent.FLAG_IMMUTABLE);
-
-        Notification notification2 = new NotificationCompat.Builder(TimerService.this, channelId2)
-                .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Уведомления включены").setContentText("приложение можно выключить").setContentIntent(pendingIntent).addAction(android.R.drawable.ic_media_previous, "Отключить все напоминания", allClearRemindPend).build();
-
-        startForeground(1, notification2);
-
-        Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.music);
-
-        mediaPlayer = new MediaPlayer();
-        mediaPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-        try {
-            mediaPlayer.setDataSource(this, uri);
-            mediaPlayer.setLooping(true);
-            mediaPlayer.prepare();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        SharedPreferences saveSettings = getSharedPreferences("Settings", MODE_PRIVATE);
-        shoozeTime = saveSettings.getInt("timeShooze", 10);
+        handler.post(reminderChecker);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && "SET_LIST".equals(intent.getAction())) {
-            reminds = intent.getStringArrayListExtra("ARRAY_LIST_REMIND");
-            times = intent.getStringArrayListExtra("ARRAY_LIST_TIMES");
-            musics = intent.getStringArrayListExtra("ARRAY_LIST_MUSICS");
-
-            if (reminds == null || times == null || musics == null) {
-                reminds = new ArrayList<>();
-                times = new ArrayList<>();
-                musics = new ArrayList<>();
+        if (intent == null) {
+            if (!hasActiveReminders()) {
+                saveCurrentState();
+                stopSelf(startId);
             }
-
-            Log.d("s", "R"+times.size());
-
-            ActivityFlag = intent.getBooleanExtra("flag", false);
-
-            checkStopService();
-        }
-        if (intent != null && "STOP_MUSIC".equals(intent.getAction())) {
-            Log.d("AD", "STOP");
-            stopPlay();
-
-            if (id_music != -1 && !(id_music > times.size())){
-                times.set(id_music, "0");
-                musics.set(id_music, "false");
-            }
-
-            boolean a = checkStopServiceForResult();
-
-            saveRemind(reminds, times, musics, !a);
-
-            id_music = -1;
-
-            if (intent.getBooleanExtra("startActivity", false)) {
-                restartActivity();
-            }
-            else {
-                if (ActivityFlag) {
-                    Intent intentA = new Intent(TimerService.this, MainActivity.class);
-                    intentA.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    intentA.putExtra("flag", true);
-                    intentA.putExtra("reminds", reminds);
-                    intentA.putExtra("times", times);
-                    intentA.putExtra("musics", musics);
-                    intentA.putExtra("a", a);
-                    MyStartActivity(intentA);
-                }
-            }
-            Log.d("A", "a: "+a);
-            if (a) {
-                isRunning = false;
-                stopSelf();
-            }
-        }
-        if (intent != null && "SHOOZE_MUSIC".equals(intent.getAction())) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
-
-            LocalTime time = LocalTime.parse(times.get(id_music), formatter);
-
-            LocalTime newTime = time.plusMinutes(shoozeTime);
-
-            times.set(id_music, newTime.format(formatter));
-
-            saveRemind(reminds, times, musics, true);
-            Log.d("t", "FLAGS:" + ActivityFlag);
-            if (ActivityFlag) {
-                restartActivity();
-            }
-
-            id_music = -1;
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                stopPlay();
-            }
-        }
-        if (intent != null && "SET_FLAG".equals(intent.getAction())) {
-            ActivityFlag = intent.getBooleanExtra("flag", false);
-
-            checkStopService();
-        }
-        if (intent != null && "ALL_CLEAR_REMIND".equals(intent.getAction())) {
-            for (int i = 0; i < times.size(); i++) {
-                times.set(i, "0");
-            }
-            saveRemind(reminds, times, musics, false);
-
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                stopPlay();
-            }
-
-            stopSelf();
-        }
-        if (intent != null && "SET_SHOOZE_TIME".equals(intent.getAction())) {
-            shoozeTime = intent.getIntExtra("time", 10);
-            Log.d("TIME", "t: "+shoozeTime);
-            checkStopService();
+            return START_STICKY;
         }
 
-        if (thread == null) {
-            thread = new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    while (isRunning) {
-                        Log.d("A", "ID: "+id);
-                        String curr_time = df.format(Calendar.getInstance().getTime());
+        String action = intent.getAction();
 
-                        for (int i = 0; i < reminds.size(); i++) {
-                            if (times.get(i).equals(curr_time)) {
-
-                                NotificationCompat.Builder builder = new NotificationCompat.Builder(TimerService.this, channelId)
-                                        .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Напоминание").setContentIntent(pendingIntent).setAutoCancel(false);
-
-                                builder.setContentText(reminds.get(i));
-
-                                if (id_music != i) {
-                                    if (!musics.get(i).equals("false")) {
-                                        builder.addAction(android.R.drawable.ic_media_pause, "Выключить", stopPendingIntent);
-                                        builder.addAction(android.R.drawable.ic_media_previous, "Отложить", shoozePendingInten);
-                                        builder.setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(fullScreenRendingIntent, true).setPriority(NotificationCompat.PRIORITY_HIGH);
-
-                                        String[] values = musics.get(i).split("<");
-                                        Log.d("D", "value: " + values[0]);
-
-                                        mediaPlayer = new MediaPlayer();
-                                        mediaPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-                                        try {
-                                            mediaPlayer.setDataSource(TimerService.this, Uri.parse(values[0]));
-                                            mediaPlayer.setLooping(true);
-                                            mediaPlayer.prepare();
-                                        } catch (IOException e) {
-                                            throw new RuntimeException(e);
-                                        }
-                                        mediaPlayer.start();
-                                    }
-                                    else {
-                                        times.set(i, "0");
-                                        musics.set(i, "false");
-                                    }
-
-                                    Notification notification = builder.build();
-                                    notificationManager.notify(id, notification);
-                                    Log.d("i", "id: " + id);
-                                    id_music = i;
-                                    id += 1;
-                                }
-                            }
-                        }
-
-                        try {
-                            Thread.sleep(2000);
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }
-                }
-            });
-
-            thread.start();
+        if (ACTION_SET_LIST.equals(action)) {
+            // The Singleton already contains the latest lists. No data copying is needed.
+            manager.saveReminds(this);
+            if (!hasActiveReminders()) {
+                saveCurrentState();
+                stopSelf(startId);
+            } else {
+                saveServiceFlag(true);
+            }
+        } else if (ACTION_STOP_MUSIC.equals(action)) {
+            handleStopMusic(intent);
+        } else if (ACTION_SNOOZE_MUSIC.equals(action)) {
+            handleSnoozeMusic(intent);
+        } else if (ACTION_ALL_CLEAR.equals(action)) {
+            clearAllReminders();
+            stopSelf(startId);
+        } else if (ACTION_SET_SNOOZE_TIME.equals(action)) {
+            snoozeTime = Math.max(1, intent.getIntExtra("time", 10));
+            getSharedPreferences("Settings", MODE_PRIVATE).edit()
+                    .putInt("timeShooze", snoozeTime)
+                    .apply();
         }
 
         return START_STICKY;
     }
 
+    private void createNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+
+        NotificationChannel alarmChannel = new NotificationChannel(
+                CHANNEL_ALARM, "Напоминания", NotificationManager.IMPORTANCE_HIGH);
+        alarmChannel.setDescription("Уведомления о напоминаниях");
+        alarmChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        notificationManager.createNotificationChannel(alarmChannel);
+
+        NotificationChannel serviceChannel = new NotificationChannel(
+                CHANNEL_SERVICE, "Работа напоминаний", NotificationManager.IMPORTANCE_DEFAULT);
+        serviceChannel.setDescription("Показывает, что служба напоминаний работает");
+        notificationManager.createNotificationChannel(serviceChannel);
+    }
+
+    private void createForegroundNotification() {
+        Intent openMainIntent = new Intent(this, MainActivity.class);
+        openMainIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                this, 10, openMainIntent, pendingIntentFlags());
+
+        Intent clearIntent = new Intent(this, AlertDialogActivity.class);
+        clearIntent.setAction(ACTION_ALL_CLEAR);
+        PendingIntent clearPendingIntent = PendingIntent.getActivity(
+                this, 11, clearIntent, pendingIntentFlags());
+
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_SERVICE)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Напоминания включены")
+                .setContentText("Служба напоминаний работает")
+                .setContentIntent(contentIntent)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel,
+                        "Отключить все напоминания", clearPendingIntent)
+                .setOngoing(true)
+                .build();
+
+        startForeground(FOREGROUND_NOTIFICATION_ID, notification);
+    }
+
+    private int pendingIntentFlags() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.FLAG_UPDATE_CURRENT;
+    }
+
+    private boolean listsAreValid() {
+        return manager != null
+                && manager.reminds != null
+                && manager.times != null
+                && manager.musics != null
+                && manager.reminds.size() == manager.times.size()
+                && manager.reminds.size() == manager.musics.size();
+    }
+
+    private void checkReminders() {
+        if (!listsAreValid() || manager.times.isEmpty()) {
+            return;
+        }
+
+        String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault())
+                .format(Calendar.getInstance().getTime());
+
+        for (int i = 0; i < manager.times.size(); i++) {
+            String time = manager.times.get(i);
+            if (time == null || !currentTime.equals(time)) {
+                continue;
+            }
+
+            String music = manager.musics.get(i);
+            if (music == null || "false".equalsIgnoreCase(music)) {
+                showSilentReminder(i);
+                manager.stopRemind(i);
+                saveCurrentState();
+                continue;
+            }
+
+            // Only one audible reminder can be played at once.
+            if (activeReminderIndex != -1) {
+                if (activeReminderIndex != i) {
+                    Log.w(TAG, "Another audible reminder is active; waiting on index " + i);
+                }
+                continue;
+            }
+
+            startReminder(i);
+            break;
+        }
+
+        if (!hasActiveReminders() && activeReminderIndex == -1) {
+            saveCurrentState();
+            stopSelf();
+        }
+    }
+
+    private void showSilentReminder(int index) {
+        if (!isValidIndex(index)) {
+            return;
+        }
+
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ALARM)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Напоминание")
+                .setContentText(manager.reminds.get(index))
+                .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .build();
+
+        notificationManager.notify(notificationIdFor(index), notification);
+    }
+
+    private void startReminder(int index) {
+        if (!isValidIndex(index)) {
+            return;
+        }
+
+        activeReminderIndex = index;
+        activeNotificationId = notificationIdFor(index);
+        notificationManager.notify(activeNotificationId, buildAlarmNotification(index));
+
+        String musicValue = manager.musics.get(index);
+        if (musicValue == null) {
+            Log.e(TAG, "Missing music data for reminder " + index);
+            return;
+        }
+
+        String[] values = musicValue.split("<", 2);
+        String musicUri = values.length > 0 ? values[0].trim() : "";
+        if (musicUri.isEmpty() || "false".equalsIgnoreCase(musicUri)) {
+            Log.e(TAG, "Missing music URI for reminder " + index);
+            return;
+        }
+
+        releaseMediaPlayer();
+        MediaPlayer player = new MediaPlayer();
+        mediaPlayer = player;
+
+        player.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
+        player.setLooping(true);
+        player.setOnPreparedListener(mp -> {
+            if (!destroyed && mediaPlayer == mp && activeReminderIndex == index) {
+                try {
+                    mp.start();
+                } catch (IllegalStateException e) {
+                    Log.e(TAG, "Could not start reminder music", e);
+                }
+            }
+        });
+        player.setOnErrorListener((mp, what, extra) -> {
+            Log.e(TAG, "MediaPlayer error: " + what + ", extra=" + extra);
+            if (mediaPlayer == mp) {
+                releaseMediaPlayer();
+            }
+            return true;
+        });
+
+        try {
+            player.setDataSource(this, Uri.parse(musicUri));
+            player.prepareAsync();
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            Log.e(TAG, "Could not prepare reminder music: " + musicUri, e);
+            releaseMediaPlayer();
+        }
+    }
+
+    private Notification buildAlarmNotification(int index) {
+        Intent stopIntent = new Intent(this, TimerService.class);
+        stopIntent.setAction(ACTION_STOP_MUSIC);
+        stopIntent.putExtra("reminderIndex", index);
+        PendingIntent stopPendingIntent = PendingIntent.getService(
+                this, 1000 + index, stopIntent, pendingIntentFlags());
+
+        Intent snoozeIntent = new Intent(this, TimerService.class);
+        snoozeIntent.setAction(ACTION_SNOOZE_MUSIC);
+        snoozeIntent.putExtra("reminderIndex", index);
+        PendingIntent snoozePendingIntent = PendingIntent.getService(
+                this, 2000 + index, snoozeIntent, pendingIntentFlags());
+
+        Intent tapIntent = new Intent(this, MainActivity.class);
+        tapIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                this, 3000 + index, tapIntent, pendingIntentFlags());
+
+        Intent fullScreenIntent = new Intent(this, remindActivity.class);
+        fullScreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
+                this, 4000 + index, fullScreenIntent, pendingIntentFlags());
+
+        return new NotificationCompat.Builder(this, CHANNEL_ALARM)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Напоминание")
+                .setContentText(manager.reminds.get(index))
+                .setContentIntent(contentIntent)
+                .addAction(android.R.drawable.ic_media_pause, "Выключить", stopPendingIntent)
+                .addAction(android.R.drawable.ic_media_previous, "Отложить", snoozePendingIntent)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setFullScreenIntent(fullScreenPendingIntent, true)
+                .build();
+    }
+
+    private int notificationIdFor(int index) {
+        return REMINDER_NOTIFICATION_BASE_ID + index;
+    }
+
+    private void handleStopMusic(Intent intent) {
+        int index = intent.getIntExtra("reminderIndex", activeReminderIndex);
+        if (!isValidIndex(index)) {
+            Log.w(TAG, "Ignoring stop: invalid reminder index " + index);
+            return;
+        }
+
+        // The manager changes the same arrays that RemindsFragment / MyAdapter use.
+        manager.stopRemind(index);
+        stopCurrentReminder(index);
+        saveCurrentState();
+
+        if (!hasActiveReminders() && activeReminderIndex == -1) {
+            stopSelf();
+        }
+    }
+
+    private void handleSnoozeMusic(Intent intent) {
+        int index = intent.getIntExtra("reminderIndex", activeReminderIndex);
+        if (!isValidIndex(index)) {
+            Log.w(TAG, "Ignoring snooze: invalid reminder index " + index);
+            return;
+        }
+
+        try {
+            LocalTime time = LocalTime.parse(
+                    manager.times.get(index), DateTimeFormatter.ofPattern("HH:mm"));
+            manager.times.set(index, time.plusMinutes(snoozeTime)
+                    .format(DateTimeFormatter.ofPattern("HH:mm")));
+        } catch (DateTimeParseException | NullPointerException e) {
+            Log.e(TAG, "Cannot snooze reminder with invalid time: " + manager.times.get(index), e);
+            return;
+        }
+
+        stopCurrentReminder(index);
+        saveCurrentState();
+        // Do not restart MainActivity. The manager already contains the new time.
+    }
+
+    private void stopCurrentReminder(int index) {
+        if (index >= 0) {
+            notificationManager.cancel(notificationIdFor(index));
+        }
+
+        // Ignore a stale action if it belongs to a different reminder.
+        if (activeReminderIndex == index || index < 0) {
+            releaseMediaPlayer();
+            activeReminderIndex = -1;
+            activeNotificationId = -1;
+        }
+    }
+
+    private void releaseMediaPlayer() {
+        if (mediaPlayer != null) {
+            MediaPlayer oldPlayer = mediaPlayer;
+            mediaPlayer = null;
+            try {
+                oldPlayer.setOnPreparedListener(null);
+                oldPlayer.setOnErrorListener(null);
+                oldPlayer.release();
+            } catch (IllegalStateException e) {
+                Log.w(TAG, "MediaPlayer was already in an invalid state", e);
+            }
+        }
+    }
+
+    private void clearAllReminders() {
+        if (listsAreValid()) {
+            for (int i = 0; i < manager.times.size(); i++) {
+                manager.times.set(i, "0");
+                manager.musics.set(i, "false");
+                notificationManager.cancel(notificationIdFor(i));
+            }
+        }
+
+        releaseMediaPlayer();
+        if (activeNotificationId != -1) {
+            notificationManager.cancel(activeNotificationId);
+        }
+        activeReminderIndex = -1;
+        activeNotificationId = -1;
+        saveCurrentState();
+    }
+
+    private boolean isValidIndex(int index) {
+        return listsAreValid() && index >= 0 && index < manager.reminds.size();
+    }
+
+    private boolean hasActiveReminders() {
+        if (manager == null || manager.times == null) {
+            return false;
+        }
+
+        for (String time : manager.times) {
+            if (time != null && !"0".equals(time)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void saveCurrentState() {
+        if (manager != null) {
+            manager.saveReminds(this);
+        }
+        saveServiceFlag(hasActiveReminders());
+    }
+
+    private void saveServiceFlag(boolean active) {
+        getSharedPreferences("SaveService", MODE_PRIVATE)
+                .edit()
+                .putBoolean("ServiceFlag", active)
+                .apply();
+    }
+
     @Override
     public void onDestroy() {
-        isRunning = false;
-        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-            stopPlay();
+        destroyed = true;
+        handler.removeCallbacks(reminderChecker);
+        releaseMediaPlayer();
+        if (activeNotificationId != -1 && notificationManager != null) {
+            notificationManager.cancel(activeNotificationId);
         }
+        activeReminderIndex = -1;
+        activeNotificationId = -1;
+        saveServiceFlag(hasActiveReminders());
         super.onDestroy();
     }
 

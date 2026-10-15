@@ -23,51 +23,44 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-
-import java.util.ArrayList;
-
-public class RemindsFragment extends Fragment implements SwipeCallBack{
+public class RemindsFragment extends Fragment implements SwipeCallBack {
 
     private static final int MODE_CREATE_REMIND = 0;
     private static final int MODE_RECHANGE_REMIND = 1;
+    private static final String ACTION_SET_LIST = "SET_LIST";
 
     private RecyclerView recyclerView;
     private ImageView but_plus;
-
     private MyAdapter adapter;
-
-    private final ArrayList<String> remindList = new ArrayList<>();
-    private final ArrayList<String> timesList = new ArrayList<>();
-    private final ArrayList<String> musicsList = new ArrayList<>();
+    private remindsManager manager;
 
     private SharedPreferences prefsS;
     private boolean flag = false;
-
     private ActivityResultLauncher<Intent> launcherRemind;
+    private GestureDetector gestureDetector;
 
     public RemindsFragment() {
-        // Пустой конструктор фрагмента.
+        // Empty public constructor required by Fragment.
     }
-
-    GestureDetector gestureDetector;
 
     @Override
     public void onSwipeRight() {
         ((MainActivity) requireActivity()).switchFragment(new TextsFragment(), R.id.nav_texts);
     }
+
     @Override
     public void onSwipeLeft() {
         ((MainActivity) requireActivity()).switchFragment(new ListsFragment(), R.id.nav_lists);
     }
+
     @Override
     public void onSwipeUp() {
-        Log.d("L", "Up");
+        Log.d("RemindsFragment", "Up");
     }
+
     @Override
     public void onSwipeDown() {
-        Log.d("L", "Down");
+        Log.d("RemindsFragment", "Down");
     }
 
     @Override
@@ -82,20 +75,16 @@ public class RemindsFragment extends Fragment implements SwipeCallBack{
                     }
 
                     Intent data = result.getData();
-
-                    if (data == null || adapter == null) {
+                    if (data == null || adapter == null || manager == null) {
                         return;
                     }
 
                     int mode = data.getIntExtra("mode", MODE_CREATE_REMIND);
-
                     if (mode == MODE_CREATE_REMIND) {
                         createRemind(data);
                     } else if (mode == MODE_RECHANGE_REMIND) {
                         editRemind(data);
                     }
-
-                    saveRemind();
                 }
         );
     }
@@ -109,26 +98,21 @@ public class RemindsFragment extends Fragment implements SwipeCallBack{
     ) {
         View view = inflater.inflate(R.layout.reminds_fragment, container, false);
 
+        manager = remindsManager.getInstance(requireContext().getApplicationContext());
         recyclerView = view.findViewById(R.id.recycler);
         but_plus = view.findViewById(R.id.but_plus);
 
-        prefsS = requireContext().getSharedPreferences(
-                "SaveService",
-                Context.MODE_PRIVATE
-        );
-
+        prefsS = requireContext().getSharedPreferences("SaveService", Context.MODE_PRIVATE);
         flag = prefsS.getBoolean("ServiceFlag", false);
 
-        loadReminds();
-
+        // Adapter receives the Singleton's actual lists; no duplicate arrays are created.
         adapter = new MyAdapter();
-        adapter.setReminds(remindList, timesList, musicsList);
+        adapter.setReminds(manager.getReminds(), manager.getTimes(), manager.getMusics());
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
 
         gestureDetector = new GestureDetector(requireContext(), new MyGestureListener(this));
-
         recyclerView.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
             @Override
             public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
@@ -138,350 +122,184 @@ public class RemindsFragment extends Fragment implements SwipeCallBack{
 
             @Override
             public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
-
             }
 
             @Override
             public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
-
             }
         });
 
         setupItemClickListener();
         setupPlusButton();
-
-        if (!checkStopServiceForResult()) {
-            getArrayStringInService();
-            getFlagInService(true);
-            flag = true;
-        }
+        syncServiceState();
 
         return view;
     }
 
     private void setupPlusButton() {
         but_plus.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    requireContext(),
-                    NewRemindActivity.class
-            );
-
+            Intent intent = new Intent(requireContext(), NewRemindActivity.class);
             intent.putExtra("mode", MODE_CREATE_REMIND);
-
             launcherRemind.launch(intent);
         });
     }
 
     private void setupItemClickListener() {
-        adapter.setOnItemClickListener(
-                new MyAdapter.OnItemClickListener() {
+        adapter.setOnItemClickListener(new MyAdapter.OnItemClickListener() {
+            @Override
+            public void onRemindClick(String remind, String time, String music, int pos) {
+                Intent intent = new Intent(requireContext(), NewRemindActivity.class);
+                intent.putExtra("mode", MODE_RECHANGE_REMIND);
+                intent.putExtra("pos", pos);
+                intent.putExtra("remind", remind);
+                intent.putExtra("time", time);
+                intent.putExtra("music", music);
+                launcherRemind.launch(intent);
+            }
 
-                    @Override
-                    public void onRemindClick(
-                            String remind,
-                            String time,
-                            String music,
-                            int pos
-                    ) {
-                        Intent intent = new Intent(
-                                requireContext(),
-                                NewRemindActivity.class
-                        );
-
-                        intent.putExtra("mode", MODE_RECHANGE_REMIND);
-                        intent.putExtra("pos", pos);
-                        intent.putExtra("remind", remind);
-                        intent.putExtra("time", time);
-                        intent.putExtra("music", music);
-
-                        launcherRemind.launch(intent);
-                    }
-
-                    @Override
-                    public void onDeleteClick(int pos) {
-                        adapter.RemoveRemind(pos);
-
-                        saveRemind();
-
-                        for (String time : adapter.times) {
-                            if (!time.equals("0")) {
-                                getArrayStringInService();
-                                flag = true;
-
-                                saveServiceFlag();
-                                return;
-                            }
-                        }
-
-                        if (flag) {
-                            Intent serviceIntent = new Intent(
-                                    requireContext(),
-                                    TimerService.class
-                            );
-
-                            requireContext().stopService(serviceIntent);
-                            flag = false;
-                        }
-
-                        saveServiceFlag();
-                    }
+            @Override
+            public void onDeleteClick(int pos) {
+                if (manager == null || pos < 0 || pos >= manager.reminds.size()) {
+                    return;
                 }
-        );
+
+                manager.reminds.remove(pos);
+                manager.times.remove(pos);
+                manager.musics.remove(pos);
+                adapter.notifyItemRemoved(pos);
+                manager.saveReminds(requireContext());
+                syncServiceState();
+            }
+        });
     }
 
     private void createRemind(Intent data) {
         String name = data.getStringExtra("name");
+        if (name == null) {
+            name = "";
+        }
 
-        boolean withNotify = data.getBooleanExtra(
-                "withNotify",
-                false
-        );
+        boolean withNotify = data.getBooleanExtra("withNotify", false);
+        int newPosition = manager.reminds.size();
 
         if (!withNotify) {
-            adapter.addRemind(name, "0", "false");
-
-            if (flag) {
-                getArrayStringInService();
-            }
-
-            Toast.makeText(
-                    requireContext(),
-                    "Без уведомления",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            manager.addRemind(name, "0", "false");
+            Toast.makeText(requireContext(), "Без уведомления", Toast.LENGTH_SHORT).show();
         } else {
             String time = data.getStringExtra("time");
             String music = data.getStringExtra("music");
-
-            adapter.addRemind(name, time, music);
-
-            getArrayStringInService();
-            getFlagInService(true);
-
-            flag = true;
-
-            Toast.makeText(
-                    requireContext(),
-                    "Напоминание на " + time,
-                    Toast.LENGTH_SHORT
-            ).show();
+            manager.addRemind(name, time == null ? "0" : time,
+                    music == null ? "false" : music);
+            Toast.makeText(requireContext(), "Напоминание на " + time, Toast.LENGTH_SHORT).show();
         }
 
-        saveServiceFlag();
+        adapter.notifyItemInserted(newPosition);
+        manager.saveReminds(requireContext());
+        syncServiceState();
     }
 
     private void editRemind(Intent data) {
         int pos = data.getIntExtra("pos", -1);
-
-        if (pos < 0 || pos >= adapter.remind.size()) {
+        if (pos < 0 || pos >= manager.reminds.size()) {
             return;
         }
 
         String name = data.getStringExtra("name");
-        adapter.remind.set(pos, name);
+        if (name == null) {
+            name = "";
+        }
 
-        boolean withNotify = data.getBooleanExtra(
-                "withNotify",
-                false
-        );
-
+        boolean withNotify = data.getBooleanExtra("withNotify", false);
         if (!withNotify) {
-            adapter.times.set(pos, "0");
-
-            if (flag) {
-                getArrayStringInService();
-            }
-
-            Toast.makeText(
-                    requireContext(),
-                    "Без уведомления",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            manager.setRemind(pos, name, "0", "false");
+            Toast.makeText(requireContext(), "Без уведомления", Toast.LENGTH_SHORT).show();
         } else {
             String time = data.getStringExtra("time");
             String music = data.getStringExtra("music");
-
-            adapter.times.set(pos, time);
-            adapter.musics.set(pos, music);
-
-            getArrayStringInService();
-            getFlagInService(true);
-
-            flag = true;
-
-            Toast.makeText(
-                    requireContext(),
-                    "Напоминание на " + time,
-                    Toast.LENGTH_SHORT
-            ).show();
+            manager.setRemind(pos, name, time == null ? "0" : time,
+                    music == null ? "false" : music);
+            Toast.makeText(requireContext(), "Напоминание на " + time, Toast.LENGTH_SHORT).show();
         }
 
-        adapter.notifyDataSetChanged();
-        saveServiceFlag();
+        adapter.notifyItemChanged(pos);
+        manager.saveReminds(requireContext());
+        syncServiceState();
     }
 
-    private void loadReminds() {
-        remindList.clear();
-        timesList.clear();
-        musicsList.clear();
-
-        SharedPreferences prefsR = requireContext()
-                .getSharedPreferences("SaveRemind", Context.MODE_PRIVATE);
-
-        SharedPreferences prefsT = requireContext()
-                .getSharedPreferences("SaveTimes", Context.MODE_PRIVATE);
-
-        SharedPreferences prefsM = requireContext()
-                .getSharedPreferences("SaveMusics", Context.MODE_PRIVATE);
-
-        String json = prefsR.getString("remind", "[]");
-        String jsonT = prefsT.getString("times", "[]");
-        String jsonM = prefsM.getString("musics", "[]");
-
-        try {
-            JSONArray names = new JSONArray(json);
-            JSONArray times = new JSONArray(jsonT);
-            JSONArray musics = new JSONArray(jsonM);
-
-            int count = Math.min(
-                    names.length(),
-                    Math.min(times.length(), musics.length())
-            );
-
-            for (int i = 0; i < count; i++) {
-                remindList.add(names.getString(i));
-                timesList.add(times.getString(i));
-                musicsList.add(musics.getString(i));
+    private boolean hasActiveReminders() {
+        if (manager == null) {
+            return false;
+        }
+        for (String time : manager.times) {
+            if (time != null && !"0".equals(time)) {
+                return true;
             }
-
-        } catch (JSONException e) {
-            e.printStackTrace();
         }
+        return false;
     }
 
-    private void saveRemind() {
-        if (adapter == null || !isAdded()) {
+    /** Starts the service when at least one reminder is scheduled, otherwise stops it. */
+    private void syncServiceState() {
+        if (!isAdded() || manager == null) {
             return;
         }
 
-        saveArray("SaveRemind", "remind", adapter.remind);
-        saveArray("SaveTimes", "times", adapter.times);
-        saveArray("SaveMusics", "musics", adapter.musics);
-    }
+        manager.saveReminds(requireContext());
+        Intent serviceIntent = new Intent(requireContext(), TimerService.class);
 
-    private void saveArray(
-            String preferencesName,
-            String key,
-            ArrayList<String> values
-    ) {
-        JSONArray array = new JSONArray();
-
-        for (String value : values) {
-            array.put(value);
+        if (hasActiveReminders()) {
+            serviceIntent.setAction(ACTION_SET_LIST);
+            ContextCompat.startForegroundService(requireContext(), serviceIntent);
+            flag = true;
+        } else {
+            requireContext().stopService(serviceIntent);
+            flag = false;
         }
 
-        requireContext()
-                .getSharedPreferences(
-                        preferencesName,
-                        Context.MODE_PRIVATE
-                )
-                .edit()
-                .putString(key, array.toString())
-                .apply();
-    }
-
-    private void getArrayStringInService() {
-        Intent intent = new Intent(
-                requireContext(),
-                TimerService.class
-        );
-
-        intent.setAction("SET_LIST");
-
-        intent.putStringArrayListExtra(
-                "ARRAY_LIST_REMIND",
-                adapter.remind
-        );
-
-        intent.putStringArrayListExtra(
-                "ARRAY_LIST_TIMES",
-                adapter.times
-        );
-
-        intent.putStringArrayListExtra(
-                "ARRAY_LIST_MUSICS",
-                adapter.musics
-        );
-
-        ContextCompat.startForegroundService(
-                requireContext(),
-                intent
-        );
-    }
-
-    private void getFlagInService(boolean value) {
-        Intent intent = new Intent(
-                requireContext(),
-                TimerService.class
-        );
-
-        intent.setAction("SET_FLAG");
-        intent.putExtra("flag", value);
-
-        ContextCompat.startForegroundService(
-                requireContext(),
-                intent
-        );
-    }
-
-    private boolean checkStopServiceForResult() {
-        for (String time : adapter.times) {
-            if (!time.equals("0")) {
-                return false;
-            }
-        }
-
-        return true;
+        saveServiceFlag();
     }
 
     private void saveServiceFlag() {
         if (prefsS != null) {
-            prefsS.edit()
-                    .putBoolean("ServiceFlag", flag)
-                    .apply();
+            prefsS.edit().putBoolean("ServiceFlag", flag).apply();
+        }
+    }
+
+    private void saveRemind() {
+        if (manager != null && isAdded()) {
+            manager.saveReminds(requireContext());
         }
     }
 
     @Override
     public void onPause() {
         super.onPause();
-
         saveRemind();
-        saveServiceFlag();
 
-        if (flag && adapter != null
-                && !checkStopServiceForResult()) {
-            getFlagInService(false);
-        }
+        // The service may have stopped a reminder while the Activity was open.
+        // Recalculate this instead of saving a possibly stale flag.
+        flag = hasActiveReminders();
+        saveServiceFlag();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
 
-        if (adapter != null
-                && flag
-                && !checkStopServiceForResult()) {
-            getFlagInService(true);
+        // Recover the service if scheduled reminders remain but it was not running.
+        if (manager != null && hasActiveReminders() && !flag) {
+            syncServiceState();
+        } else {
+            flag = hasActiveReminders();
+            saveServiceFlag();
         }
     }
 
     @Override
     public void onDestroyView() {
-        super.onDestroyView();
-
         saveRemind();
 
         if (recyclerView != null) {
@@ -491,5 +309,7 @@ public class RemindsFragment extends Fragment implements SwipeCallBack{
         recyclerView = null;
         but_plus = null;
         adapter = null;
+        gestureDetector = null;
+        super.onDestroyView();
     }
 }
