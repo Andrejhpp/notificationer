@@ -312,6 +312,7 @@ public class TimerService extends Service {
 
         Intent fullScreenIntent = new Intent(this, remindActivity.class);
         fullScreenIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        fullScreenIntent.putExtra("remind", manager.reminds.get(index));
         PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
                 this, 4000 + index, fullScreenIntent, pendingIntentFlags());
 
