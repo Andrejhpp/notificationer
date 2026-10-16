@@ -37,9 +37,8 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.MyHolder> {
     }
 
     public void removeHeadLines(int pos) {
-        this.headLines.remove(pos);
+        headLines.remove(pos);
         notifyItemRemoved(pos);
-        notifyItemRangeChanged(0, headLines.size());
     }
 
     @NonNull
@@ -83,6 +82,7 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.MyHolder> {
                 text.removeTextChangedListener((TextWatcher) text.getTag());
             }
 
+            text.clearFocus();
             text.setText(value);
 
             TextWatcher watcher = new TextWatcher() {
