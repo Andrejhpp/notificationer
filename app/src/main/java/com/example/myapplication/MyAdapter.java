@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,10 +19,11 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.MyHolder> {
     public ArrayList<String> remind = new ArrayList<>();
     public ArrayList<String> times = new ArrayList<>();
     public ArrayList<String> musics = new ArrayList<>();
+    public ArrayList<String> dates = new ArrayList<>();
     private OnItemClickListener listener;
 
     public interface OnItemClickListener{
-        void onRemindClick(String remind, String time, String music, int pos);
+        void onRemindClick(String remind, String time, String music, String date, int pos);
         void onDeleteClick(int pos);
     }
 
@@ -29,25 +31,12 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.MyHolder> {
         this.listener = listener;
     }
 
-    public void setReminds(ArrayList<String> reminds, ArrayList<String> times_, ArrayList<String> musics){
+    public void setReminds(ArrayList<String> reminds, ArrayList<String> times, ArrayList<String> musics, ArrayList<String> dates){
         this.remind = reminds;
-        this.times = times_;
+        this.times = times;
         this.musics = musics;
+        this.dates = dates;
         notifyDataSetChanged();
-    }
-
-    public void addRemind(String remind_, String time, String music){
-        remind.add(remind_);
-        notifyItemInserted(remind.size() - 1);
-        times.add(time);
-        musics.add(music);
-    }
-
-    public void RemoveRemind(int pos){
-        remind.remove(pos);
-        times.remove(pos);
-        musics.remove(pos);
-        notifyItemRemoved(pos);
     }
 
     @NonNull
@@ -80,7 +69,10 @@ public class MyAdapter extends RecyclerView.Adapter<MyAdapter.MyHolder> {
             text.setOnClickListener(view -> {
                 if (listener != null) {
                     if (getAdapterPosition() != RecyclerView.NO_POSITION) {
-                        listener.onRemindClick(remind.get(getAdapterPosition()), times.get(getAdapterPosition()), musics.get(getAdapterPosition()), getAdapterPosition());
+                        Log.d("D", "size reminds" + remind.size());
+                        Log.d("S", "size dates" + dates.size());
+
+                        listener.onRemindClick(remind.get(getAdapterPosition()), times.get(getAdapterPosition()), musics.get(getAdapterPosition()), dates.get(getAdapterPosition()), getAdapterPosition());
                     }
                 }
             });

@@ -23,9 +23,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.io.File;
+import java.util.Calendar;
 
 public class NewRemindActivity extends AppCompatActivity {
-
     String getFileName(Context context, Uri uri) {
         String result = null;
 
@@ -71,6 +71,8 @@ public class NewRemindActivity extends AppCompatActivity {
         EditText editText = findViewById(R.id.editText);
         EditText editTextHour = findViewById(R.id.editTextHour);
         EditText editTextMinute = findViewById(R.id.editTextMinute);
+        EditText editTextDay = findViewById(R.id.editTextDay);
+        EditText editTextMonth = findViewById(R.id.editTextMonth);
         Button choice_music = findViewById(R.id.choice_music);
         TextView textMusic = findViewById(R.id.textMusic);
 
@@ -105,15 +107,17 @@ public class NewRemindActivity extends AppCompatActivity {
         Intent params = getIntent();
         int mode = params.getIntExtra("mode", 0);
 
-        posUri = params.getIntExtra("posUri", 0);
-        valueUri = params.getStringExtra("valueUri");
-
         Intent resIntent = new Intent();
         resIntent.putExtra("mode", mode);
 
         if (mode == MODE_CREATE_REMIND) {
             valueUri = "None";
             LocalUriMusic = posUri + "<" + valueUri;
+
+            Calendar calendar = Calendar.getInstance();
+
+            editTextDay.setText(String.valueOf(calendar.get(Calendar.DAY_OF_MONTH)));
+            editTextMonth.setText(String.valueOf(calendar.get(Calendar.MONTH)+1));
 
             create_but.setText("Создать");
             create_but.setOnClickListener(new View.OnClickListener() {
@@ -126,7 +130,10 @@ public class NewRemindActivity extends AppCompatActivity {
 
                     resIntent.putExtra("name", editText.getText().toString());
 
-                    if (editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty()) {
+                    String hour = editTextHour.getText().toString();
+                    String minute = editTextMinute.getText().toString();
+
+                    if (minute.isEmpty() && hour.isEmpty()) {
                         resIntent.putExtra("withNotify", false);
 
                         setResult(RESULT_OK, resIntent);
@@ -134,30 +141,30 @@ public class NewRemindActivity extends AppCompatActivity {
                         finish();
                     }
                     else {
-                        if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
+                        if (hour.isEmpty() || Integer.parseInt(hour) >= 24 || Integer.parseInt(hour) < 0 || hour.length() > 2 || minute.length() > 2) {
                             Toast.makeText(NewRemindActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
                             return;
                         }
                         else {
-                            String str = "";
-                            if (editTextHour.getText().toString().length() == 1) {
-                                str += '0';
+                            String time = "";
+                            if (hour.length() == 1) {
+                                time += '0';
                             }
-                            str += editTextHour.getText().toString();
-                            str += ':';
+                            time += hour;
+                            time += ':';
 
-                            if (editTextMinute.getText().toString().isEmpty()) {
-                                str += "00";
+                            if (minute.isEmpty()) {
+                                time += "00";
                             }
                             else {
-                                if (Integer.parseInt(editTextMinute.getText().toString()) >= 60 || Integer.parseInt(editTextMinute.getText().toString()) < 0) {
+                                if (Integer.parseInt(minute) >= 60 || Integer.parseInt(minute) < 0) {
                                     Toast.makeText(NewRemindActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                if (editTextMinute.getText().toString().length() == 1) {
-                                    str += '0';
+                                if (minute.length() == 1) {
+                                    time += '0';
                                 }
-                                str += editTextMinute.getText().toString();
+                                time += minute;
                             }
 
                             String resultMusic = "false";
@@ -165,9 +172,24 @@ public class NewRemindActivity extends AppCompatActivity {
                                 resultMusic = LocalUriMusic;
                             }
 
+                            String day = editTextDay.getText().toString();
+                            String month = editTextMonth.getText().toString();
+
+                            if (day.isEmpty() || month.isEmpty()) {
+                                Toast.makeText(NewRemindActivity.this, "Дата не может быть пустой", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            if (Integer.parseInt(day) < 1 || Integer.parseInt(day) > 31 || Integer.parseInt(month) < 1 || Integer.parseInt(month) > 12) {
+                                Toast.makeText(NewRemindActivity.this, "Недопустимая дата", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+
+                            String date = day + ":" + month;
+
                             resIntent.putExtra("withNotify", true);
-                            resIntent.putExtra("time", str);
+                            resIntent.putExtra("time", time);
                             resIntent.putExtra("music", resultMusic);
+                            resIntent.putExtra("date", date);
 
                             setResult(RESULT_OK, resIntent);
 
@@ -192,14 +214,20 @@ public class NewRemindActivity extends AppCompatActivity {
             String remind = params.getStringExtra("remind");
             String time = params.getStringExtra("time");
             String music = params.getStringExtra("music");
+            String date = params.getStringExtra("date");
 
             editText.setText(remind);
             if (!time.equals("0")) {
                 String[] nums = time.split(":");
                 editTextHour.setText(nums[0].toString());
                 editTextMinute.setText(nums[1].toString());
+
+                String[] nums2 = date.split(":");
+                editTextDay.setText(nums2[0].toString());
+                editTextMonth.setText(nums2[1].toString());
             }
-            Log.d("M", "music: "+music);
+
+            valueUri = "None";
             if (!music.equals("false")) {
                 LocalUriMusic = music;
                 String[] v = LocalUriMusic.split("<");
@@ -229,30 +257,33 @@ public class NewRemindActivity extends AppCompatActivity {
                     resIntent.putExtra("name", editText.getText().toString());
                     resIntent.putExtra("pos", pos);
 
-                    if (!(editTextMinute.getText().toString().isEmpty() && editTextHour.getText().toString().isEmpty())) {
-                        if (editTextHour.getText().toString().isEmpty() || Integer.parseInt(editTextHour.getText().toString()) >= 24 || Integer.parseInt(editTextHour.getText().toString()) < 0 || editTextHour.getText().toString().length() > 2 || editTextMinute.getText().toString().length() > 2) {
+                    String hour = editTextHour.getText().toString();
+                    String minute = editTextMinute.getText().toString();
+
+                    if (!(minute.isEmpty() && hour.isEmpty())) {
+                        if (hour.isEmpty() || Integer.parseInt(hour) >= 24 || Integer.parseInt(hour) < 0 || hour.length() > 2 || minute.length() > 2) {
                             Toast.makeText(NewRemindActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        String str = "";
-                        if (editTextHour.getText().toString().length() == 1) {
-                            str += '0';
+                        String time = "";
+                        if (hour.length() == 1) {
+                            time += '0';
                         }
-                        str += editTextHour.getText().toString();
-                        str += ':';
-                        if (editTextMinute.getText().toString().isEmpty()) {
-                            str += '0';
-                            str += '0';
+                        time += hour;
+                        time += ':';
+                        if (minute.isEmpty()) {
+                            time += '0';
+                            time += '0';
                         }
                         else {
-                            if (Integer.parseInt(editTextMinute.getText().toString()) >= 60 || Integer.parseInt(editTextMinute.getText().toString()) < 0) {
+                            if (Integer.parseInt(minute) >= 60 || Integer.parseInt(minute) < 0) {
                                 Toast.makeText(NewRemindActivity.this, "Недопустимое значение времени", Toast.LENGTH_SHORT).show();
                                 return;
                             }
-                            if (editTextMinute.getText().toString().length() == 1) {
-                                str += '0';
+                            if (minute.length() == 1) {
+                                time += '0';
                             }
-                            str += editTextMinute.getText().toString();
+                            time += minute;
                         }
 
                         String resultMusic = "false";
@@ -260,9 +291,24 @@ public class NewRemindActivity extends AppCompatActivity {
                             resultMusic = LocalUriMusic;
                         }
 
+                        String day = editTextDay.getText().toString();
+                        String month = editTextMonth.getText().toString();
+
+                        if (day.isEmpty() || month.isEmpty()) {
+                            Toast.makeText(NewRemindActivity.this, "Дата не может быть пустой", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (Integer.parseInt(day) < 1 || Integer.parseInt(day) > 31 || Integer.parseInt(month) < 1 || Integer.parseInt(month) > 12) {
+                            Toast.makeText(NewRemindActivity.this, "Недопустимая дата", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
+                        String date = day + ":" + month;
+
                         resIntent.putExtra("withNotify", true);
-                        resIntent.putExtra("time", str);
+                        resIntent.putExtra("time", time);
                         resIntent.putExtra("music", resultMusic);
+                        resIntent.putExtra("date", date);
                     }
                     else {
                         resIntent.putExtra("withNotify", false);

@@ -184,12 +184,13 @@ public class TimerService extends Service {
             return;
         }
 
-        String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault())
-                .format(Calendar.getInstance().getTime());
+        String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(Calendar.getInstance().getTime());
+        String currentDate = new SimpleDateFormat("dd:MM", Locale.getDefault()).format(Calendar.getInstance().getTime());
 
         for (int i = 0; i < manager.times.size(); i++) {
             String time = manager.times.get(i);
-            if (time == null || !currentTime.equals(time)) {
+            String date = manager.dates.get(i);
+            if (time == null || !currentTime.equals(time) || !currentDate.equals(date)) {
                 continue;
             }
 

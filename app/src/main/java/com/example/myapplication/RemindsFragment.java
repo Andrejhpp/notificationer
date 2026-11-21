@@ -107,7 +107,7 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
 
         // Adapter receives the Singleton's actual lists; no duplicate arrays are created.
         adapter = new MyAdapter();
-        adapter.setReminds(manager.getReminds(), manager.getTimes(), manager.getMusics());
+        adapter.setReminds(manager.getReminds(), manager.getTimes(), manager.getMusics(), manager.getDates());
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
@@ -147,13 +147,14 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
     private void setupItemClickListener() {
         adapter.setOnItemClickListener(new MyAdapter.OnItemClickListener() {
             @Override
-            public void onRemindClick(String remind, String time, String music, int pos) {
+            public void onRemindClick(String remind, String time, String music, String date, int pos) {
                 Intent intent = new Intent(requireContext(), NewRemindActivity.class);
                 intent.putExtra("mode", MODE_RECHANGE_REMIND);
                 intent.putExtra("pos", pos);
                 intent.putExtra("remind", remind);
                 intent.putExtra("time", time);
                 intent.putExtra("music", music);
+                intent.putExtra("date", date);
                 launcherRemind.launch(intent);
             }
 
@@ -166,6 +167,7 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
                 manager.reminds.remove(pos);
                 manager.times.remove(pos);
                 manager.musics.remove(pos);
+                manager.dates.remove(pos);
                 adapter.notifyItemRemoved(pos);
                 manager.saveReminds(requireContext());
                 syncServiceState();
@@ -183,13 +185,15 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
         int newPosition = manager.reminds.size();
 
         if (!withNotify) {
-            manager.addRemind(name, "0", "false");
+            manager.addRemind(name, "0", "false", "0");
             Toast.makeText(requireContext(), "Без уведомления", Toast.LENGTH_SHORT).show();
         } else {
             String time = data.getStringExtra("time");
             String music = data.getStringExtra("music");
+            String date = data.getStringExtra("date");
             manager.addRemind(name, time == null ? "0" : time,
-                    music == null ? "false" : music);
+                    music == null ? "false" : music, date);
+
             Toast.makeText(requireContext(), "Напоминание на " + time, Toast.LENGTH_SHORT).show();
         }
 
@@ -211,13 +215,17 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
 
         boolean withNotify = data.getBooleanExtra("withNotify", false);
         if (!withNotify) {
-            manager.setRemind(pos, name, "0", "false");
+            manager.setRemind(pos, name, "0", "false", "0");
+
             Toast.makeText(requireContext(), "Без уведомления", Toast.LENGTH_SHORT).show();
         } else {
             String time = data.getStringExtra("time");
             String music = data.getStringExtra("music");
+            String date = data.getStringExtra("date");
+
             manager.setRemind(pos, name, time == null ? "0" : time,
-                    music == null ? "false" : music);
+                    music == null ? "false" : music, date);
+
             Toast.makeText(requireContext(), "Напоминание на " + time, Toast.LENGTH_SHORT).show();
         }
 
@@ -289,7 +297,7 @@ public class RemindsFragment extends Fragment implements SwipeCallBack {
             adapter.notifyDataSetChanged();
         }
 
-        // Recover the service if scheduled reminders remain but it was not running.
+        // Recover the service if scheduled reminders remain, but it was not running.
         if (manager != null && hasActiveReminders() && !flag) {
             syncServiceState();
         } else {
