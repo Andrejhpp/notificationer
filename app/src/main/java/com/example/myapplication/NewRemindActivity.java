@@ -76,6 +76,17 @@ public class NewRemindActivity extends AppCompatActivity {
         Button choice_music = findViewById(R.id.choice_music);
         TextView textMusic = findViewById(R.id.textMusic);
 
+        Button setDateForToday = findViewById(R.id.setDateForToday);
+        setDateForToday.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Calendar calendar = Calendar.getInstance();
+
+                editTextDay.setText(String.valueOf(calendar.get(Calendar.DAY_OF_MONTH)));
+                editTextMonth.setText(String.valueOf(calendar.get(Calendar.MONTH)+1));
+            }
+        });
+
         cancel_but.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
